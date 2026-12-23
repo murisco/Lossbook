@@ -4,7 +4,11 @@ import { fileURLToPath } from "node:url";
 import type { Lot, Policy, RunRecord } from "./types.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-export const dataDir = join(root, "data");
+// On Railway, LOSSBOOK_DATA_DIR points at the persistent volume mount (/data)
+// so the proof run log survives redeploys. Locally it defaults to ./data.
+export const dataDir = process.env.LOSSBOOK_DATA_DIR?.trim()
+  ? process.env.LOSSBOOK_DATA_DIR.trim()
+  : join(root, "data");
 export const runLogPath = join(dataDir, "run-log.json");
 export const taxCsvPath = join(dataDir, "tax-export.csv");
 
