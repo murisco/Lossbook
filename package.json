@@ -1,0 +1,22 @@
+{
+  "dependencies": {
+    "@stellar/stellar-sdk": "^17.5.0"
+  },
+  "description": "LossBook \u2014 Stellar AI agent that books crypto losses for tax while you keep the coin",
+  "engines": {
+    "node": ">=22"
+  },
+  "name": "lossbook-stellar",
+  "private": true,
+  "scripts": {
+    "agent:once": "node agent/src/run-once.ts",
+    "demo": "node agent/src/demo.ts",
+    "start": "node dashboard/server.ts",
+    "test": "node --test agent/test/*.test.ts",
+    "agent": "node agent/src/scheduler.ts",
+    "demo:dry": "LOSSBOOK_SKIP_ANCHOR=1 node agent/src/demo.ts",
+    "deploy:testnet": "node scripts/deploy-testnet.mjs"
+  },
+  "type": "module",
+  "version": "0.1.0"
+}

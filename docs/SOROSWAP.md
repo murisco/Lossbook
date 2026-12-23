@@ -1,0 +1,76 @@
+# Soroswap testnet swap wiring
+
+Status: **implemented and unit-tested with mocked API responses; NOT yet
+verified against the live Soroswap API / Stellar testnet.** Live verification
+needs (a) a Soroswap API key, (b) the testnet USDC/test-token contract
+address resolved at runtime, (c) a funded testnet agent account with a
+trustline, and (d) network egress approval for the API/RPC. Until then the
+demo swap is a disclosed simulation and the adapter runs dry-run only.
+
+Sources (official, checked 2026-12-23):
+- https://docs.soroswap.finance/api/quickstart
+- https://docs.soroswap.finance/api/stellar-gotchas
+- https://hackathons.soroswap.finance/
+
+## Flow implemented in `agent/src/soroswap.ts`
+
+```
+POST https://api.soroswap.finance/quote?network=testnet
+  { assetIn, assetOut,            // C... contract addresses, never CODE:ISSUER
+    amount: "10000000000",        // integer string, smallest unit (7 dp)
+    tradeType: "EXACT_IN",
+    protocols: ["soroswap"],      // testnet routes via Soroswap pools only
+    slippageBps: 50 }             // default 0.5%; otherAmountThreshold = min out
+POST /quote/build?network=testnet { quote: <unchanged quote>, from: "G..." }
+  -> { xdr }                      // unsigned, already simulated; valid ~180s
+sign envelope XDR as-is           // never re-simulate / prepareTransaction
+POST /send?network=testnet        { xdr: <signed xdr> } -> { hash }
+```
+
+Harvest = two legs, sequential: asset → USDC, then USDC → asset spending the
+actual proceeds. If leg 2 fails, the error says the position is sitting in
+USDC; the loss is **not** booked in the run log unless execution succeeded
+(dry-run/simulated modes are labelled as such in every run record).
+
+## Config (env names only; values never in git — see `.env.example`)
+
+| Env | Meaning |
+|---|---|
+| `SOROSWAP_API_KEY` | Bearer key from console.soroswap.finance (`sk_…`, shown once). Free plan ≈1 req/s. Server-side only. |
+| `SOROSWAP_ASSET_IN` | Testnet XLM SAC. Default `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC`. |
+| `SOROSWAP_ASSET_OUT` | Testnet USDC/test-token `C...` address. **No safe hardcoded default** — testnet resets change addresses. Resolve via `GET /api/tokens` (see `fetchTestnetDirectory`) / faucet.soroswap.finance, then pin here. |
+| `SOROSWAP_SLIPPAGE_BPS` | Slippage tolerance, default 50. |
+| `LOSSBOOK_AGENT_PUBLIC` / `LOSSBOOK_AGENT_SECRET` | Testnet agent `G...` account that signs. Secret in env/secret store only. |
+| `LOSSBOOK_LIVE_SWAP` | `1` executes on testnet. Anything else = **dry-run (default)**: quote both legs, sign/send nothing. |
+
+`SOROSWAP_NETWORK` is pinned: anything but `testnet` throws. Omitting
+`?network=` on the API means mainnet, so the adapter always sends it.
+Mainnet is disabled in this build.
+
+## Gotchas handled / surfaced
+
+- **API key:** missing/invalid → 401 (403 on `/send`). Adapter fails fast
+  with a clear message before any network call if the key is unset.
+- **Trustline:** receiving a classic asset needs a trustline on the agent
+  account (locks 0.5 XLM reserve). `/quote/build` returns **428
+  CREATE_TRUSTLINE** with a `changeTrust` XDR; the adapter surfaces this as a
+  typed error (`SoroswapError.needsTrustline`) instead of hiding it. Setup:
+  fund agent via Friendbot, mint test tokens at faucet.soroswap.finance,
+  add the trustline once, then harvests run unattended.
+- **Stale quote:** 409 on build → re-quote (`SoroswapError.staleQuote`).
+  Build immediately after quoting; Soroban XDR expires in ~180s.
+- **Units:** amounts are integer strings in stroops; conversion uses
+  integer arithmetic, never floats (`toStroops`/`fromStroops`, tested).
+- **Reserves:** don't swap the account's whole XLM balance — minimum
+  reserve + trustlines lock part of it. Size harvests from spendable balance.
+- **Testnet ≠ mainnet prices:** testnet quotes come only from Soroswap
+  pools, carry no aggregator fee, and don't reflect production liquidity.
+
+## To verify live (once egress + key approved)
+
+1. Create Soroswap API key; put in env (never chat/git).
+2. Resolve testnet token/router addresses (`fetchTestnetDirectory` or
+   `GET /api/tokens`, `GET /api/testnet/router`); pin `SOROSWAP_ASSET_OUT`.
+3. Fund agent account (Friendbot), add USDC trustline, mint test tokens.
+4. `LOSSBOOK_LIVE_SWAP=1 npm run agent:once` with a seeded loss; record
+   sell/rebuy tx hashes in README proof table and the run log.

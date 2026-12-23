@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>LossBook — Stellar</title>
+<style>
+  :root { color-scheme: dark; --bg:#0b1020; --card:#141b33; --line:#263056; --text:#eef1ff; --muted:#9aa6cc; --accent:#7c5cff; --good:#2ee6a8; --warn:#ffb454; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: radial-gradient(1000px 500px at 80% -10%, #2a1e63, var(--bg)); color:var(--text); }
+  main { max-width: 1080px; margin: 0 auto; padding: 40px 20px 64px; }
+  h1 { font-size: clamp(34px, 6vw, 58px); line-height: 1.02; margin: 8px 0; }
+  h1 span { color: var(--good); }
+  h2 { margin-top: 0; }
+  .sub { color: var(--muted); font-size: 18px; max-width: 720px; }
+  .badge { display:inline-block; border:1px solid var(--line); border-radius:999px; padding:6px 12px; color:var(--muted); font-size:13px; }
+  .grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:16px; margin:28px 0; }
+  .card { background: color-mix(in srgb, var(--card) 92%, transparent); border:1px solid var(--line); border-radius:18px; padding:20px; }
+  .label { color:var(--muted); font-size:13px; text-transform:uppercase; letter-spacing:.08em; }
+  .big { font-size:32px; font-weight:750; margin-top:6px; overflow-wrap:anywhere; }
+  .neg { color:var(--warn); } .pos { color:var(--good); }
+  .scroll { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+  table { width:100%; border-collapse:collapse; font-size:14px; min-width:560px; }
+  th, td { text-align:left; padding:10px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:600; }
+  a { color:#a78bfa; }
+  button { background:var(--accent); color:white; border:0; border-radius:999px; padding:14px 22px; font-size:16px; font-weight:700; cursor:pointer; min-height:48px; }
+  button:disabled { opacity:.55; cursor:wait; }
+  .muted { color:var(--muted); } .small { font-size:13px; }
+  section { margin-top:28px; }
+  ol.steps { margin:0; padding-left:22px; color:var(--muted); line-height:1.7; }
+  ol.steps strong { color:var(--text); }
+  .pill { display:inline-block; border:1px solid var(--line); border-radius:999px; padding:2px 10px; font-size:12px; }
+  .pill.harvest { color:var(--good); border-color:var(--good); }
+  @media (max-width: 560px) {
+    main { padding: 24px 14px 48px; }
+    .big { font-size: 26px; }
+    button { width: 100%; }
+    .sub { font-size: 16px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <span class="badge">Stellar Hacks: Full Orbit · Testnet demo · Not tax advice</span>
+  <h1>Book the loss.<br /><span>Keep the coin.</span></h1>
+  <p class="sub">LossBook is a Stellar agent with one capped permission. Every 30 minutes it checks your FIFO purchase lots against today's price, and when a loss is worth booking, it swaps to USDC and straight back — then publishes the proof.</p>
+  <button id="run">Run demo agent check</button>
+  <p class="muted small" id="status">Demo uses a disclosed $0.30 XLM price, a simulated swap, and anchors proof on Stellar testnet. No real money, no keys.</p>
+
+  <section class="card" aria-label="How the demo works">
+    <h2>Try it in 30 seconds (judges)</h2>
+    <ol class="steps">
+      <li><strong>Seeded book:</strong> 1,000 XLM bought at $0.42 and 500 XLM at $0.38 (FIFO lots, disclosed demo data).</li>
+      <li><strong>Press the button.</strong> The agent checks the capped policy (max 1,000 per harvest, loss threshold 10%, expiry, kill switch) at the disclosed $0.30 demo price.</li>
+      <li><strong>Decision:</strong> first FIFO lot is down ~29%, estimated tax benefit beats swap cost → <strong>HARVEST</strong>: $120.00 loss booked, position kept via a rebuy lot at the new $0.30 cost basis.</li>
+      <li><strong>Proof:</strong> the run is appended to the public log below, exported to the tax CSV, and its hash is anchored in a Stellar testnet transaction.</li>
+    </ol>
+    <p class="muted small">Live path: Soroswap testnet quote → build → sign → send is wired behind env config, dry-run by default (<code>docs/SOROSWAP.md</code>). Mainnet is disabled in this build.</p>
+  </section>
+
+  <section aria-label="Public proof">
+    <h2>Public proof</h2>
+    <div class="grid">
+      <div class="card"><div class="label">Agent runs</div><div class="big" id="proofRuns">—</div><div class="muted small" id="proofLast"></div></div>
+      <div class="card"><div class="label">Harvests booked</div><div class="big pos" id="proofHarvests">—</div></div>
+      <div class="card"><div class="label">Losses booked</div><div class="big pos" id="proofLosses">—</div><div class="muted small">ring-fenced to digital-asset gains</div></div>
+      <div class="card"><div class="label">Missed runs</div><div class="big" id="proofMissed">—</div><div class="muted small" id="proofAnchored"></div></div>
+    </div>
+  </section>
+
+  <div class="grid">
+    <div class="card"><div class="label">Price</div><div class="big" id="price">—</div><div class="muted small" id="priceSource"></div></div>
+    <div class="card"><div class="label">Cost basis (FIFO lots)</div><div class="big" id="cost">—</div></div>
+    <div class="card"><div class="label">Current value</div><div class="big" id="value">—</div></div>
+    <div class="card"><div class="label">Unrealised PnL</div><div class="big" id="pnl">—</div></div>
+  </div>
+
+  <section class="card">
+    <h2>Purchase lots (FIFO)</h2>
+    <div class="scroll">
+    <table><thead><tr><th>Lot</th><th>Asset</th><th>Amount</th><th>Cost / unit</th><th>Acquired</th></tr></thead><tbody id="lots"></tbody></table>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Agent runs &amp; proof log</h2>
+    <div class="scroll">
+    <table><thead><tr><th>Run</th><th>Decision</th><th>Reason</th><th>Swap</th><th>Proof</th></tr></thead><tbody id="runs"></tbody></table>
+    </div>
+    <p class="muted small">Every run — harvest or skip — is logged with its price source and decision reason. Harvests export to a tax-ready CSV (<code>data/tax-export.csv</code>). The same FIFO lots can never be harvested twice (idempotency guard).</p>
+  </section>
+
+  <p class="muted small">LossBook records and estimates; it does not give tax advice. Loss treatment depends on your jurisdiction and gains — confirm with a tax professional. Testnet only; no real funds.</p>
+</main>
+<script>
+  const money = (n) => "$" + n.toLocaleString(undefined, { maximumFractionDigits: 2 });
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+  async function load() {
+    const s = await (await fetch("/api/state")).json();
+    document.getElementById("price").textContent = money(s.price.priceUsd);
+    document.getElementById("priceSource").textContent = s.price.source;
+    document.getElementById("cost").textContent = money(s.unrealised.costUsd);
+    document.getElementById("value").textContent = money(s.unrealised.valueUsd);
+    const pnl = document.getElementById("pnl");
+    pnl.textContent = money(s.unrealised.pnlUsd);
+    pnl.className = "big " + (s.unrealised.pnlUsd < 0 ? "neg" : "pos");
+    const proof = s.proof ?? { runs: s.runs.length, harvests: 0, lossesBookedUsd: 0, missedRuns: 0, anchoredRuns: 0, lastRunAt: null };
+    document.getElementById("proofRuns").textContent = proof.runs;
+    document.getElementById("proofLast").textContent = proof.lastRunAt ? "last run " + proof.lastRunAt.slice(0,19).replace("T"," ") + " UTC" : "no runs yet";
+    document.getElementById("proofHarvests").textContent = proof.harvests;
+    document.getElementById("proofLosses").textContent = money(proof.lossesBookedUsd);
+    document.getElementById("proofMissed").textContent = proof.missedRuns;
+    document.getElementById("proofAnchored").textContent = proof.anchoredRuns + " runs anchored on testnet";
+    document.getElementById("lots").innerHTML = s.lots.map(l =>
+      `<tr><td>${esc(l.id)}</td><td>${esc(l.asset)}</td><td>${esc(l.amount)}</td><td>${money(l.costPerUnitUsd)}</td><td>${esc(l.acquiredAt)}</td></tr>`).join("");
+    document.getElementById("runs").innerHTML = [...s.runs].reverse().map(r =>
+      `<tr><td>${esc(r.startedAt.slice(0,19).replace("T"," "))}</td>` +
+      `<td><span class="pill ${r.decision.action === "harvest" ? "harvest" : ""}">${esc(r.decision.action)}</span></td>` +
+      `<td>${esc(r.decision.reason)}</td>` +
+      `<td>${esc(r.swap ? r.swap.mode : "—")}</td>` +
+      `<td>${r.proofExplorerUrl ? `<a href="${esc(r.proofExplorerUrl)}" target="_blank" rel="noreferrer">testnet tx</a>` : "—"}</td></tr>`).join("")
+      || `<tr><td colspan="5" class="muted">No runs yet. Run the demo agent check.</td></tr>`;
+  }
+  document.getElementById("run").addEventListener("click", async (e) => {
+    e.target.disabled = true;
+    document.getElementById("status").textContent = "Agent checking price, FIFO lots and policy caps… anchoring proof on testnet…";
+    try {
+      const r = await (await fetch("/api/demo/run", { method: "POST" })).json();
+      document.getElementById("status").textContent = "Decision: " + r.decision.action + " — " + r.decision.reason;
+      await load();
+    } catch (err) {
+      document.getElementById("status").textContent = "Run failed: " + err.message;
+    } finally { e.target.disabled = false; }
+  });
+  load();
+</script>
+</body>
+</html>

@@ -1,0 +1,73 @@
+# LossBook — Stellar
+
+**An AI agent on Stellar that books your crypto losses for tax while you keep the coin.**
+
+You sign one capped permission. Every 30 minutes LossBook compares what you paid for each purchase lot (FIFO) with today's price. When a coin is down far enough that booking the loss is worth more than the swap costs, the agent swaps it to USDC and straight back, records the realised loss and new cost basis, and publishes the proof.
+
+Built for **Stellar Hacks: Full Orbit** (DoraHacks, Dec 2026). Testnet only in this build. Not tax advice.
+
+## Proof first
+
+| Item | Value |
+|---|---|
+| GitHub repo | https://github.com/murisco/Lossbook |
+| Live demo | https://lossbook-production.up.railway.app _(Railway service created; first deploy pending GitHub repo connection)_ |
+| Soroban vault contract (testnet) | [`CBUURFXOXQDRN5TMCSCYN3RY53DDBGQXXB6MOGSQXSEWXQCKAFPJCFOF`](https://stellar.expert/explorer/testnet/contract/CBUURFXOXQDRN5TMCSCYN3RY53DDBGQXXB6MOGSQXSEWXQCKAFPJCFOF) — deployed 2026-12-23, WASM hash `3c0ae53c…188e7` |
+| Vault deploy txs (testnet) | upload [`dd417a7d…7d6ee`](https://stellar.expert/explorer/testnet/tx/dd417a7de4443953aa42096388ea160716d83c8a1ce3b23e2917202a7d77d6ee) · create [`dbb5f243…16287`](https://stellar.expert/explorer/testnet/tx/dbb5f243ead2069738d0314e50fe964da42b5b6ae054fe01cdb31e6685816287) · initialize [`3ec1e941…8b210`](https://stellar.expert/explorer/testnet/tx/3ec1e94155cd9290251ca7da701e3861adda2fbebce2d51e43280c2cc068b210) · deposit 100 XLM [`20a95403…079a0`](https://stellar.expert/explorer/testnet/tx/20a9540380f069d3a3deb549eccaf30d793b28fda7a7c0b26502f240499079a0) |
+| On-chain harvest receipt | record_harvest [`19e68863…fcdae`](https://stellar.expert/explorer/testnet/tx/19e68863e1a058edfeb69ff4966aba1beee03c7a6ecd28b07c78693bd05fcdae) — receipt #0, verified by simulation: balance 100 XLM, harvest_count 1, total_loss_booked 120000000 (`data/deployment-testnet.json`) |
+| Testnet owner account | `GDOQR27Q3H7AQ46PWCBPMIFA7ULWFPXWC55KBQV3RX6OT2NZMO2RNZJP` (Friendbot tx `6d89fdd2…a0685`) |
+| Testnet agent account | `GDH2636GEZKFSOU6MRDLTVE6DY3DE5NOMCGQT4X7OREZ5AS3YESQMRJF` (Friendbot tx `58389701…741cc`) |
+| Demo run | HARVEST decision, $120.00 loss booked on 1,000 XLM, position kept (`data/run-log.json`, `data/tax-export.csv`) |
+| Tests | Agent: 19/19 pass (`npm test`, incl. mocked Soroswap + scheduler). Contract: 3/3 pass (`cargo test`, soroban-sdk 25) |
+| Soroswap testnet swap | Adapter implemented (quote→build→sign→send, dry-run default); live round-trip _PLACEHOLDER — pending API key + egress, see `docs/SOROSWAP.md`_ |
+| Agent scheduler | `npm run agent` — 30-min loop, missed-run detection, idempotency guard; runs/missed _PLACEHOLDER at submission_ |
+
+## How it works
+
+1. **Deposit + one capped permission.** Funds sit in a Soroban vault. The policy caps what the agent can touch: allowed asset, max amount per harvest, minimum loss threshold (bps), expiry, and an owner kill switch (pause/withdraw anytime).
+2. **FIFO lots.** Purchase lots are matched first-in, first-out — the default cost method under Nigeria's 2026 virtual-asset tax guidelines, where digital-asset losses can only offset digital-asset gains.
+3. **Agent checks every 30 minutes.** Price source is shown for every number (CoinGecko public API, Soroswap quote, or disclosed demo price).
+4. **Harvest only when worth it.** Estimated tax benefit must beat estimated fees + slippage, and the loss must clear the policy threshold.
+5. **Swap out and straight back.** Asset → USDC → asset, so the position stays while the loss is realised and a new cost basis is recorded.
+6. **Public proof.** Every run — harvest or no harvest — is logged with price source, decision reason and Stellar transaction hash. A tax-ready CSV exports every booked loss.
+
+## Try it (no real money, no keys)
+
+```bash
+npm install
+npm run demo     # seeds a loss, runs the decision engine, anchors proof on Stellar testnet
+npm run demo:dry # same, without proof anchoring (offline)
+npm start        # dashboard + public proof page at http://localhost:4173
+npm run agent    # 30-minute scheduler loop (run log + missed-run detection)
+npm test         # 19 tests: FIFO engine, Soroswap adapter (mocked), scheduler
+```
+
+The demo generates a throwaway Stellar **testnet** account, funds it with Friendbot, and anchors the run-log hash in a testnet transaction memo. No secret is printed or committed.
+
+## Honest status
+
+- ✅ FIFO decision engine with tests, run log, tax CSV
+- ✅ Dashboard with lots, unrealised loss, runs, harvests, proof links
+- ✅ Soroban vault contract source with unit tests (owner/agent/policy/receipts)
+- ✅ Real Stellar testnet proof anchoring in the demo
+- ✅ Soroswap swap adapter: quote → build → sign → send behind env config, **dry-run by default**, mocked unit tests (`docs/SOROSWAP.md`)
+- ✅ 30-minute agent scheduler with missed-run detection, price-source fallback (demo → CoinGecko → Soroswap, fail-closed) and an idempotency guard so the same lots are never harvested twice
+- 🚧 Live Soroswap testnet round-trip (needs API key, runtime-resolved test-token address, trustline, egress approval) — not yet verified live
+- ✅ Vault deployed to Stellar testnet ([`CBUURFXOXQDRN5TMCSCYN3RY53DDBGQXXB6MOGSQXSEWXQCKAFPJCFOF`](https://stellar.expert/explorer/testnet/contract/CBUURFXOXQDRN5TMCSCYN3RY53DDBGQXXB6MOGSQXSEWXQCKAFPJCFOF)): initialized with capped policy, 100 XLM deposited, agent harvest receipt #0 recorded and verified on-chain (`scripts/deploy-testnet.mjs`, `data/deployment-testnet.json`)
+- 🚧 Dashboard wired to live contract state
+- 🚧 Mainnet: not enabled. No real funds.
+
+## Submission pack
+
+- `docs/DORAHACKS.md` — submission draft with proof placeholders + honest limitations
+- `docs/DEMO_SCRIPT.md` — 60–90s demo video script
+- `docs/SOROSWAP.md` — swap wiring, env config, trustline/slippage/API-key notes
+- `docs/ARCHITECTURE.md`, `docs/DEMO.md` — design and judge walkthrough
+
+## Inspiration
+
+The product pattern — capped permission, autonomous periodic checks, public proof of every run — is inspired by Harvo (Solana), winner of the CoinGecko Long Tail AI Agents track. LossBook is fresh code built for Stellar/Soroban with Nigeria-2026 FIFO loss handling. No Harvo code was used.
+
+## Licence
+
+MIT

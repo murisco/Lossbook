@@ -1,0 +1,8 @@
+node_modules/
+.env
+*.log
+data/run-log.json
+data/tax-export.csv
+contracts/**/target/
+target/
+.DS_Store
