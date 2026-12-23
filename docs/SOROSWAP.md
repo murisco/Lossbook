@@ -1,11 +1,15 @@
 # Soroswap testnet swap wiring
 
-Status: **implemented and unit-tested with mocked API responses; NOT yet
-verified against the live Soroswap API / Stellar testnet.** Live verification
-needs (a) a Soroswap API key, (b) the testnet USDC/test-token contract
-address resolved at runtime, (c) a funded testnet agent account with a
-trustline, and (d) network egress approval for the API/RPC. Until then the
-demo swap is a disclosed simulation and the adapter runs dry-run only.
+Status: **LIVE-VERIFIED on Stellar testnet, 2026-12-23.** Round-trip:
+10 XLM → 1.1290183 USDC (sell tx `09fbf71ed3ab356c9e1d9e6ade2d593d2a08e33fb9fad6bdd7833f1adb9ba672`, ledger 6402442, SUCCESS)
+→ 9.9400916 XLM (rebuy tx `dc18972b7cb2152a6454d81c0fb6ed7dc07c87ea250b4020bd52e691cdacac5d`, ledger 6402445, SUCCESS).
+Testnet USDC resolved at runtime: `CB3TLW74NBIOT3BUWOZ3TUM6RFDF6A4GVIRUQRQZABG5KPOUL4JJOV2F`;
+router `CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD`.
+No trustline was needed (SAC token). Proof: `data/live-swap-proof.json`,
+reproduce with `node scripts/live-swap-proof.mjs` (API key via secure
+connector bridge, never in env/git). The dashboard demo swap remains a
+disclosed simulation until the API key + agent secret are approved for
+Railway env for unattended live swaps.
 
 Sources (official, checked 2026-12-23):
 - https://docs.soroswap.finance/api/quickstart

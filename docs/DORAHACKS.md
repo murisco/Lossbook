@@ -70,7 +70,7 @@ npm run agent  # 30-minute scheduler loop with missed-run detection
 | On-chain harvest receipt | record_harvest [`19e68863…fcdae`](https://stellar.expert/explorer/testnet/tx/19e68863e1a058edfeb69ff4966aba1beee03c7a6ecd28b07c78693bd05fcdae) — receipt #0, verified by simulation: balance 100 XLM, harvest_count 1, total_loss_booked 120000000 (`data/deployment-testnet.json`) |
 | Demo harvest (simulated swap, disclosed) | $120.00 loss booked on 1,000 XLM, position kept (`data/run-log.json`, `data/tax-export.csv`) |
 | Proof-anchor tx (testnet) | _PLACEHOLDER — filled by `npm run demo` run_ |
-| Soroswap testnet sell / rebuy tx | _PLACEHOLDER — adapter implemented + mocked tests; live run pending API key + egress_ |
+| Soroswap testnet sell / rebuy tx | ✅ Live 2026-12-23: 10 XLM → 1.1290183 USDC [sell](https://stellar.expert/explorer/testnet/tx/09fbf71ed3ab356c9e1d9e6ade2d593d2a08e33fb9fad6bdd7833f1adb9ba672) → 9.9400916 XLM [rebuy](https://stellar.expert/explorer/testnet/tx/dc18972b7cb2152a6454d81c0fb6ed7dc07c87ea250b4020bd52e691cdacac5d), both SUCCESS |
 | Agent runs / missed runs | _PLACEHOLDER — from scheduler proof log at submission_ |
 | Tests | Agent 19/19 (`npm test`); contract 3/3 (`cargo test`, soroban-sdk 25) |
 | Testnet owner account | `GDOQR27Q3H7AQ46PWCBPMIFA7ULWFPXWC55KBQV3RX6OT2NZMO2RNZJP` |

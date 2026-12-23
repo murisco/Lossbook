@@ -19,7 +19,7 @@ Built for **Stellar Hacks: Full Orbit** (DoraHacks, Dec 2026). Testnet only in t
 | Testnet agent account | `GDH2636GEZKFSOU6MRDLTVE6DY3DE5NOMCGQT4X7OREZ5AS3YESQMRJF` (Friendbot tx `58389701…741cc`) |
 | Demo run | HARVEST decision, $120.00 loss booked on 1,000 XLM, position kept (`data/run-log.json`, `data/tax-export.csv`) |
 | Tests | Agent: 19/19 pass (`npm test`, incl. mocked Soroswap + scheduler). Contract: 3/3 pass (`cargo test`, soroban-sdk 25) |
-| Soroswap testnet swap | Adapter implemented (quote→build→sign→send, dry-run default); live round-trip _PLACEHOLDER — pending API key + egress, see `docs/SOROSWAP.md`_ |
+| Soroswap testnet swap | ✅ **Live-verified 2026-12-23**: 10 XLM → 1.1290183 USDC ([sell tx](https://stellar.expert/explorer/testnet/tx/09fbf71ed3ab356c9e1d9e6ade2d593d2a08e33fb9fad6bdd7833f1adb9ba672)) → 9.9400916 XLM ([rebuy tx](https://stellar.expert/explorer/testnet/tx/dc18972b7cb2152a6454d81c0fb6ed7dc07c87ea250b4020bd52e691cdacac5d)), both SUCCESS (`data/live-swap-proof.json`) |
 | Agent scheduler | `npm run agent` — 30-min loop, missed-run detection, idempotency guard; runs/missed _PLACEHOLDER at submission_ |
 
 ## How it works
@@ -52,7 +52,7 @@ The demo generates a throwaway Stellar **testnet** account, funds it with Friend
 - ✅ Real Stellar testnet proof anchoring in the demo
 - ✅ Soroswap swap adapter: quote → build → sign → send behind env config, **dry-run by default**, mocked unit tests (`docs/SOROSWAP.md`)
 - ✅ 30-minute agent scheduler with missed-run detection, price-source fallback (demo → CoinGecko → Soroswap, fail-closed) and an idempotency guard so the same lots are never harvested twice
-- 🚧 Live Soroswap testnet round-trip (needs API key, runtime-resolved test-token address, trustline, egress approval) — not yet verified live
+- ✅ Live Soroswap testnet round-trip verified (see proof table); unattended live swaps on Railway still need the API key + agent secret in Railway env (owner approval pending) — dashboard demo swap remains disclosed simulation until then
 - ✅ Vault deployed to Stellar testnet ([`CBUURFXOXQDRN5TMCSCYN3RY53DDBGQXXB6MOGSQXSEWXQCKAFPJCFOF`](https://stellar.expert/explorer/testnet/contract/CBUURFXOXQDRN5TMCSCYN3RY53DDBGQXXB6MOGSQXSEWXQCKAFPJCFOF)): initialized with capped policy, 100 XLM deposited, agent harvest receipt #0 recorded and verified on-chain (`scripts/deploy-testnet.mjs`, `data/deployment-testnet.json`)
 - ✅ Freighter wallet connect (testnet): connect/disconnect states, wrong-network guard, wallet + live vault balances, purchase-lot loss preview, and deposit flow — server builds the unsigned Soroban deposit XDR, Freighter signs, server submits and returns the tx hash. Signing never leaves the wallet; shared demo vault, withdraw is owner-only, deposit small test amounts only
 - ✅ Dashboard reads live vault state (`/api/vault`: balance, policy caps, harvest count from Soroban testnet)
