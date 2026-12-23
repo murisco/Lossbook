@@ -11,7 +11,7 @@ Built for **Stellar Hacks: Full Orbit** (DoraHacks, Dec 2026). Testnet only in t
 | Item | Value |
 |---|---|
 | GitHub repo | https://github.com/murisco/Lossbook |
-| Live demo | https://lossbook-production.up.railway.app _(Railway service created; first deploy pending GitHub repo connection)_ |
+| Live demo | https://lossbook-production.up.railway.app — live, agent running every 30 min |
 | Soroban vault contract (testnet) | [`CBUURFXOXQDRN5TMCSCYN3RY53DDBGQXXB6MOGSQXSEWXQCKAFPJCFOF`](https://stellar.expert/explorer/testnet/contract/CBUURFXOXQDRN5TMCSCYN3RY53DDBGQXXB6MOGSQXSEWXQCKAFPJCFOF) — deployed 2026-12-23, WASM hash `3c0ae53c…188e7` |
 | Vault deploy txs (testnet) | upload [`dd417a7d…7d6ee`](https://stellar.expert/explorer/testnet/tx/dd417a7de4443953aa42096388ea160716d83c8a1ce3b23e2917202a7d77d6ee) · create [`dbb5f243…16287`](https://stellar.expert/explorer/testnet/tx/dbb5f243ead2069738d0314e50fe964da42b5b6ae054fe01cdb31e6685816287) · initialize [`3ec1e941…8b210`](https://stellar.expert/explorer/testnet/tx/3ec1e94155cd9290251ca7da701e3861adda2fbebce2d51e43280c2cc068b210) · deposit 100 XLM [`20a95403…079a0`](https://stellar.expert/explorer/testnet/tx/20a9540380f069d3a3deb549eccaf30d793b28fda7a7c0b26502f240499079a0) |
 | On-chain harvest receipt | record_harvest [`19e68863…fcdae`](https://stellar.expert/explorer/testnet/tx/19e68863e1a058edfeb69ff4966aba1beee03c7a6ecd28b07c78693bd05fcdae) — receipt #0, verified by simulation: balance 100 XLM, harvest_count 1, total_loss_booked 120000000 (`data/deployment-testnet.json`) |
