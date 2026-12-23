@@ -85,3 +85,6 @@ The product pattern — capped permission, autonomous periodic checks, public pr
 ## Licence
 
 MIT
+
+
+> **On a phone?** Freighter is a desktop extension and cannot connect inside a phone browser. Tapping Connect Wallet explains this and offers **view-only mode**: paste any testnet `G…` address to see its balance, fund it with Friendbot and preview purchase lots. Signing a deposit needs Freighter in desktop Chrome/Firefox. Mobile signing via WalletConnect + Freighter mobile app is possible but needs a WalletConnect/Reown project ID (not yet configured).

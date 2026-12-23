@@ -250,6 +250,22 @@
   .friendbot-row{margin-bottom:16px}
   .friendbot-row .btn{width:100%;justify-content:center}
   .friendbot-row .note{margin-top:8px}
+  [hidden]{display:none!important}
+  .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:90;max-width:min(92vw,560px);
+    background:#0d1d33;border:1px solid var(--line2);border-radius:14px;padding:14px 18px;font-size:14.5px;
+    line-height:1.55;color:var(--text);box-shadow:0 18px 50px rgba(0,0,0,.55);text-align:center}
+  .toast.err{border-color:rgba(255,120,120,.55)} .toast.ok{border-color:rgba(46,230,168,.55)}
+  .modal-backdrop{position:fixed;inset:0;z-index:95;background:rgba(3,8,16,.72);display:grid;place-items:center;padding:18px}
+  .modal{max-width:520px;width:100%;background:linear-gradient(160deg,#12263f,#0a182b);border:1px solid var(--line2);
+    border-radius:20px;padding:26px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+  .modal h3{margin:0 0 10px;font-size:21px} .modal p{color:var(--muted);font-size:14.5px;line-height:1.65;margin:0 0 12px}
+  .modal ol{color:var(--muted);font-size:14.5px;line-height:1.7;margin:0 0 16px;padding-left:20px}
+  .modal .row{display:flex;gap:10px;flex-wrap:wrap} .modal .row .btn{flex:1;justify-content:center;text-align:center}
+  .viewonly{margin-top:18px;border-top:1px solid var(--line);padding-top:18px}
+  .viewonly h4{margin:0 0 6px;font-size:15px} .viewonly p{color:var(--muted);font-size:13.5px;line-height:1.6;margin:0 0 12px}
+  .viewonly .row{display:flex;gap:10px;flex-wrap:wrap}
+  .viewonly input{flex:1;min-width:200px;background:rgba(5,11,20,.6);border:1px solid var(--line2);border-radius:12px;
+    color:var(--text);padding:12px 14px;font-size:14px;font-family:ui-monospace,monospace}
   @media (max-width:980px){.wallet-grid,.guide-grid{grid-template-columns:1fr}}
   @media (max-width:560px){.bal-grid,.form-row{grid-template-columns:1fr}.wallet-btn{padding:9px 14px}}
 </style>
@@ -313,7 +329,7 @@
     </div>
     <div class="guide-grid">
       <div class="guide-step"><div class="n">1</div><h3>Install Freighter, switch to Testnet</h3>
-        <p>Install the <a href="https://www.freighter.app/" target="_blank" rel="noreferrer">Freighter wallet ↗</a>, create a wallet, then open Freighter → <strong>Settings → Network → Testnet</strong>. LossBook refuses mainnet.</p></div>
+        <p>Install the <a href="https://www.freighter.app/" target="_blank" rel="noreferrer">Freighter wallet ↗</a>, create a wallet, then open Freighter → <strong>Settings → Network → Testnet</strong>. LossBook refuses mainnet. <strong>On a phone?</strong> Extensions don’t run in phone browsers — use the view-only address mode in the wallet panel, or open this page on a computer to sign deposits.</p></div>
       <div class="guide-step"><div class="n">2</div><h3>Connect your wallet</h3>
         <p>Tap <a href="#wallet"><strong>Connect Wallet</strong></a> below and approve in Freighter. You should see your address with a green <strong>TESTNET</strong> badge next to the live vault balance.</p></div>
       <div class="guide-step"><div class="n">3</div><h3>Fund free test XLM</h3>
@@ -337,10 +353,18 @@
     <div class="wallet-grid">
       <div class="card wallet-card">
         <h3>Freighter wallet</h3>
-        <p class="sub2" id="walletHint">Checking for the Freighter extension…</p>
+        <p class="sub2" id="walletHint">Connect Freighter on a desktop browser, or use a view-only testnet address below — that works on phones too.</p>
         <div id="walletDisconnected">
           <button class="btn btn-primary" id="connectBtnPanel" type="button">Connect Freighter Wallet</button>
-          <p class="wallet-msg" id="walletInstall" hidden>No Freighter found in this browser. <a href="https://www.freighter.app/" target="_blank" rel="noreferrer">Install Freighter ↗</a>, create a wallet, switch it to <strong>Testnet</strong>, fund it with test XLM, then refresh this page.</p>
+          <p class="wallet-msg" id="walletInstall" hidden>No Freighter found in this browser. <a href="https://www.freighter.app/" target="_blank" rel="noreferrer">Install Freighter ↗</a>, create a wallet, switch it to <strong>Testnet</strong>, fund it with test XLM, then refresh this page. On a phone? Freighter is a desktop extension — use view-only mode below, or open this page on a computer.</p>
+          <div class="viewonly">
+            <h4>📱 On a phone? Use testnet address (view-only)</h4>
+            <p>Paste any Stellar testnet address (starts with <span class="mono">G</span>) to see its balance, fund it with Friendbot and preview lots. No signing — deposits need the Freighter desktop extension.</p>
+            <form id="viewOnlyForm" class="row">
+              <input id="viewOnlyAddr" type="text" inputmode="text" autocomplete="off" spellcheck="false" placeholder="G… testnet address" aria-label="Stellar testnet address" />
+              <button class="btn btn-ghost" type="submit">View address</button>
+            </form>
+          </div>
         </div>
         <div id="walletConnected" hidden>
           <div class="addr-row">
@@ -366,6 +390,7 @@
             </div>
             <button class="btn btn-primary" id="depositBtn" type="submit" style="width:100%;justify-content:center">Deposit via Freighter</button>
           </form>
+          <div class="warn" id="viewOnlyNote" hidden>👀 <strong>View-only mode.</strong> You can check the balance, fund this address with Friendbot and preview purchase lots. Depositing needs a signature from the <strong>Freighter desktop extension</strong> (Chrome/Firefox on a computer) — a phone browser cannot sign here yet.</div>
           <p class="note">Honest demo note: this is a shared hackathon vault on testnet. Deposits are real testnet transactions, but withdraw is owner-only by contract design — deposit small test amounts only, never real funds.</p>
         </div>
         <p class="wallet-msg" id="walletMsg" role="status" aria-live="polite"></p>
@@ -508,6 +533,18 @@
   </footer>
 </main>
 
+<div class="toast" id="walletToast" role="status" aria-live="polite" hidden></div>
+<div class="modal-backdrop" id="walletModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="walletModalTitle">
+    <h3 id="walletModalTitle">Freighter not detected</h3>
+    <div id="walletModalBody"></div>
+    <div class="row">
+      <a class="btn btn-primary" href="https://www.freighter.app/" target="_blank" rel="noreferrer">Install Freighter ↗</a>
+      <button class="btn btn-ghost" id="walletModalViewOnly" type="button">Use view-only address</button>
+      <button class="btn btn-ghost" id="walletModalClose" type="button">Close</button>
+    </div>
+  </div>
+</div>
 <script src="/freighter-api.js"></script>
 <script>
   const $ = (id) => document.getElementById(id);
@@ -595,7 +632,43 @@
 
   // ---------- Freighter wallet (testnet only) ----------
   const TESTNET_PASSPHRASE = "Test SDF Network ; September 2015";
-  const wallet = { address: null, network: null, passphrase: null, installed: false };
+  const wallet = { address: null, network: null, passphrase: null, installed: false, viewOnly: false, connecting: false };
+  const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "");
+  let toastTimer = null;
+  function toast(text, kind, ms) {
+    const el = $("walletToast");
+    el.textContent = text; el.className = "toast" + (kind ? " " + kind : ""); el.hidden = false;
+    clearTimeout(toastTimer);
+    if (ms !== 0) toastTimer = setTimeout(() => { el.hidden = true; }, ms || 6000);
+  }
+  function withTimeout(promise, ms, label) {
+    return Promise.race([promise, new Promise((_, rej) =>
+      setTimeout(() => rej(new Error(label + " timed out — Freighter did not respond.")), ms))]);
+  }
+  function showWalletModal() {
+    $("walletModalBody").innerHTML = isMobile
+      ? "<p><strong>Freighter is a desktop browser extension</strong> — it cannot run inside a phone browser, so there is nothing to connect to here.</p>" +
+        "<p>You can still test most of LossBook on this phone:</p><ol>" +
+        "<li>Tap <strong>Use view-only address</strong> and paste a testnet address (starts with G)</li>" +
+        "<li>Fund it free with the Friendbot button, add a purchase lot, preview the harvest</li>" +
+        "<li>To sign a deposit, open this page on a <strong>computer</strong> in Chrome/Firefox with Freighter installed and set to Testnet</li></ol>"
+      : "<p>No Freighter extension answered in this browser.</p><ol>" +
+        "<li>Install Freighter from <strong>freighter.app</strong> (Chrome/Firefox/Brave)</li>" +
+        "<li>Create a wallet, then Freighter → Settings → Network → <strong>Testnet</strong></li>" +
+        "<li>Refresh this page and tap Connect Wallet again</li></ol>" +
+        "<p>Just looking? Use view-only mode with any testnet address — no extension needed.</p>";
+    $("walletModal").hidden = false;
+    $("walletModalClose").focus();
+  }
+  function hideWalletModal() { $("walletModal").hidden = true; }
+  $("walletModalClose").addEventListener("click", hideWalletModal);
+  $("walletModal").addEventListener("click", (e) => { if (e.target === $("walletModal")) hideWalletModal(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") hideWalletModal(); });
+  $("walletModalViewOnly").addEventListener("click", () => {
+    hideWalletModal();
+    document.getElementById("wallet").scrollIntoView({ behavior: "smooth" });
+    setTimeout(() => $("viewOnlyAddr").focus(), 450);
+  });
   const shortAddr = (a) => a ? a.slice(0, 6) + "…" + a.slice(-6) : "—";
   function walletMsg(text, kind) {
     const el = $("walletMsg");
@@ -603,9 +676,21 @@
     el.className = "wallet-msg" + (kind ? " " + kind : "");
   }
   function setConnectLabels() {
+    if (wallet.connecting) {
+      $("connectBtn").textContent = "Connecting…";
+      $("connectBtnHero").textContent = "Connecting…";
+      $("connectBtnPanel").textContent = "Connecting…";
+      return;
+    }
     const label = wallet.address ? shortAddr(wallet.address) : "Connect Wallet";
     $("connectBtn").textContent = label;
     $("connectBtnHero").textContent = wallet.address ? "Wallet: " + shortAddr(wallet.address) : "Connect Freighter Wallet";
+    $("connectBtnPanel").textContent = "Connect Freighter Wallet";
+  }
+  function setConnecting(on) {
+    wallet.connecting = on;
+    ["connectBtn", "connectBtnHero", "connectBtnPanel"].forEach((id) => { $(id).disabled = on; });
+    setConnectLabels();
   }
   async function fetchWalletBalance(address) {
     try {
@@ -630,49 +715,71 @@
     $("walletConnected").hidden = !connected;
     setConnectLabels();
     if (!connected) return;
-    const onTestnet = wallet.passphrase === TESTNET_PASSPHRASE;
+    const onTestnet = wallet.viewOnly || wallet.passphrase === TESTNET_PASSPHRASE;
     $("walletAddrShort").textContent = shortAddr(wallet.address);
     $("walletAddrShort").title = wallet.address;
     const badge = $("walletNet");
-    badge.textContent = (wallet.network || "UNKNOWN").toUpperCase();
+    badge.textContent = wallet.viewOnly ? "VIEW-ONLY · TESTNET" : (wallet.network || "UNKNOWN").toUpperCase();
     badge.className = "net-badge " + (onTestnet ? "ok" : "bad");
-    $("wrongNet").hidden = onTestnet;
-    $("depositBtn").disabled = !onTestnet;
+    $("wrongNet").hidden = onTestnet || wallet.viewOnly;
+    $("viewOnlyNote").hidden = !wallet.viewOnly;
+    $("depositBtn").disabled = !onTestnet || wallet.viewOnly;
+    $("depositBtn").textContent = wallet.viewOnly ? "Deposit needs Freighter desktop" : "Deposit via Freighter";
     $("friendbotBtn").disabled = !onTestnet;
     $("walletExplorer").href = "https://stellar.expert/explorer/testnet/account/" + wallet.address;
-    $("walletHint").textContent = onTestnet
-      ? "Connected. Signing stays inside Freighter — LossBook never sees your keys."
-      : "Connected, but on the wrong network for this demo.";
+    $("walletHint").textContent = wallet.viewOnly
+      ? "View-only testnet address. Balance and Friendbot work here; signing a deposit needs Freighter on a computer."
+      : onTestnet
+        ? "Connected. Signing stays inside Freighter — LossBook never sees your keys."
+        : "Connected, but on the wrong network for this demo.";
     fetchWalletBalance(wallet.address);
     refreshVault();
   }
   async function connectWallet() {
+    if (wallet.connecting) return;
+    setConnecting(true);               // visible feedback in the same frame as the click
+    toast(isMobile ? "Checking for Freighter…" : "Checking for the Freighter extension…", "", 0);
     walletMsg("");
-    if (!window.freighterApi) { $("walletInstall").hidden = false; return; }
     try {
-      const conn = await window.freighterApi.isConnected();
-      wallet.installed = Boolean(conn.isConnected);
-      if (!wallet.installed) {
-        $("walletInstall").hidden = false;
-        $("walletHint").textContent = "Freighter extension not detected in this browser.";
-        return;
-      }
-      const access = await window.freighterApi.requestAccess();
-      if (access.error) throw new Error(access.error.message || "Access declined in Freighter.");
-      const net = await window.freighterApi.getNetwork();
-      if (net.error) throw new Error(net.error.message || "Could not read Freighter network.");
-      wallet.address = access.address;
-      wallet.network = net.network;
-      wallet.passphrase = net.networkPassphrase;
+      if (!window.freighterApi) throw new Error("not-detected");
+      const conn = await withTimeout(window.freighterApi.isConnected(), isMobile ? 800 : 3000, "Freighter detection")
+        .catch((e) => { if (isMobile) return { isConnected: false }; throw e; });
+      wallet.installed = Boolean(conn && conn.isConnected);
+      if (!wallet.installed) throw new Error("not-detected");
+      toast("Freighter found — approve the connection in the Freighter popup…", "", 0);
+      const access = await withTimeout(window.freighterApi.requestAccess(), 120000, "Freighter approval");
+      if (!access || access.error || !access.address)
+        throw new Error((access && access.error && access.error.message) || "Access declined in Freighter.");
+      const net = await withTimeout(window.freighterApi.getNetwork(), 5000, "Reading Freighter network");
+      if (!net || net.error) throw new Error((net && net.error && net.error.message) || "Could not read Freighter network.");
+      wallet.address = access.address; wallet.network = net.network;
+      wallet.passphrase = net.networkPassphrase; wallet.viewOnly = false;
       renderWallet();
-      if (wallet.passphrase === TESTNET_PASSPHRASE) walletMsg("Connected on Stellar testnet. You can deposit test XLM below.", "ok");
+      document.getElementById("wallet").scrollIntoView({ behavior: "smooth" });
+      if (wallet.passphrase === TESTNET_PASSPHRASE) {
+        walletMsg("Connected on Stellar testnet. You can deposit test XLM below.", "ok");
+        toast("✅ Connected on Stellar testnet.", "ok");
+      } else {
+        toast("Connected, but Freighter is not on Testnet — switch network in Freighter.", "err", 9000);
+      }
     } catch (e) {
-      walletMsg("Connect failed: " + esc(e.message), "err");
-    }
+      if (e.message === "not-detected") {
+        $("walletInstall").hidden = false;
+        $("walletHint").textContent = isMobile
+          ? "Freighter needs a desktop browser. Use view-only mode below on this phone."
+          : "Freighter extension not detected in this browser.";
+        toast(isMobile ? "Freighter needs a desktop browser — view-only mode works on this phone." : "Freighter not detected in this browser.", "err", 9000);
+        showWalletModal();
+      } else {
+        walletMsg("Connect failed: " + esc(e.message), "err");
+        toast("Connect failed: " + e.message, "err", 9000);
+        document.getElementById("wallet").scrollIntoView({ behavior: "smooth" });
+      }
+    } finally { setConnecting(false); }
   }
   function disconnectWallet() {
     // Freighter API v6 has no programmatic disconnect; reset local UI state.
-    wallet.address = null; wallet.network = null; wallet.passphrase = null;
+    wallet.address = null; wallet.network = null; wallet.passphrase = null; wallet.viewOnly = false;
     $("walletHint").textContent = "Disconnected here. To fully revoke, remove this site in Freighter settings.";
     walletMsg("");
     renderWallet();
@@ -682,6 +789,20 @@
       ? document.getElementById("wallet").scrollIntoView({ behavior: "smooth" })
       : connectWallet()));
   $("disconnectBtn").addEventListener("click", disconnectWallet);
+  $("viewOnlyForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const addr = $("viewOnlyAddr").value.trim().toUpperCase();
+    if (!/^G[A-Z2-7]{55}$/.test(addr)) {
+      walletMsg("That does not look like a Stellar address — it should start with G and be 56 characters.", "err");
+      toast("Enter a valid testnet address (starts with G, 56 characters).", "err");
+      return;
+    }
+    wallet.address = addr; wallet.network = "TESTNET";
+    wallet.passphrase = TESTNET_PASSPHRASE; wallet.viewOnly = true;
+    renderWallet();
+    walletMsg("👀 View-only mode for " + esc(shortAddr(addr)) + ". Fund it with Friendbot or preview a purchase lot — deposits need Freighter on a computer.", "ok");
+    toast("👀 View-only testnet address loaded.", "ok");
+  });
   $("copyAddr").addEventListener("click", async () => {
     try { await navigator.clipboard.writeText(wallet.address); walletMsg("Address copied.", "ok"); }
     catch { walletMsg(wallet.address); }
@@ -692,7 +813,7 @@
     btn.disabled = true;
     try {
       if (!wallet.address) throw new Error("Connect Freighter first.");
-      if (wallet.passphrase !== TESTNET_PASSPHRASE) throw new Error("Switch Freighter to Testnet first.");
+      if (!wallet.viewOnly && wallet.passphrase !== TESTNET_PASSPHRASE) throw new Error("Switch Freighter to Testnet first.");
       walletMsg("Asking Friendbot for free test XLM…");
       const res = await fetch("/api/friendbot", {
         method: "POST", headers: { "content-type": "application/json" },
@@ -706,7 +827,7 @@
       await fetchWalletBalance(wallet.address);
     } catch (err) {
       walletMsg("Friendbot: " + esc(err.message), "err");
-    } finally { btn.disabled = wallet.passphrase !== TESTNET_PASSPHRASE; }
+    } finally { btn.disabled = !wallet.viewOnly && wallet.passphrase !== TESTNET_PASSPHRASE; }
   });
 
   $("depositForm").addEventListener("submit", async (e) => {
@@ -716,6 +837,7 @@
     btn.disabled = true;
     try {
       if (!wallet.address) throw new Error("Connect Freighter first.");
+      if (wallet.viewOnly) throw new Error("View-only mode cannot sign. Open this page on a computer with the Freighter extension to deposit.");
       if (wallet.passphrase !== TESTNET_PASSPHRASE) throw new Error("Switch Freighter to Testnet first.");
       walletMsg("Building deposit transaction…");
       const buildRes = await fetch("/api/deposit/build", {
@@ -740,7 +862,7 @@
       await Promise.all([fetchWalletBalance(wallet.address), refreshVault(), load().catch(() => {})]);
     } catch (err) {
       walletMsg("Deposit failed: " + esc(err.message), "err");
-    } finally { btn.disabled = wallet.passphrase !== TESTNET_PASSPHRASE; }
+    } finally { btn.disabled = wallet.viewOnly || wallet.passphrase !== TESTNET_PASSPHRASE; }
   });
 
   // Purchase-lot preview (browser-local, honest demo labelling)
@@ -771,25 +893,31 @@
     if (saved) { $("lotAmount").value = saved.amount; $("lotCost").value = saved.cost; $("lotDate").value = saved.date; previewLot(saved.amount, saved.cost, saved.date); }
   } catch {}
 
-  // Detect Freighter on load; auto-show address if already allowed.
+  // Detect Freighter on load; auto-show address if already allowed. Never blocks the page.
   (async () => {
     refreshVault();
-    if (!window.freighterApi) { $("walletHint").textContent = "Freighter extension not detected."; $("walletInstall").hidden = false; return; }
+    const notDetected = () => {
+      $("walletHint").textContent = isMobile
+        ? "On a phone, Freighter cannot connect here — use view-only mode below, or open this page on a computer."
+        : "Freighter extension not detected. Install it, or use view-only mode below.";
+      $("walletInstall").hidden = false;
+    };
+    if (!window.freighterApi || isMobile) { notDetected(); if (!window.freighterApi) return; }
     try {
-      const conn = await window.freighterApi.isConnected();
-      wallet.installed = Boolean(conn.isConnected);
-      if (!wallet.installed) { $("walletHint").textContent = "Freighter extension not detected in this browser."; $("walletInstall").hidden = false; return; }
+      const conn = await withTimeout(window.freighterApi.isConnected(), isMobile ? 800 : 3000, "Freighter detection");
+      wallet.installed = Boolean(conn && conn.isConnected);
+      if (!wallet.installed) { notDetected(); return; }
       $("walletHint").textContent = "Freighter detected. Connect to see your testnet balance and deposit.";
-      const allowed = await window.freighterApi.isAllowed();
-      if (allowed.isAllowed) {
-        const addr = await window.freighterApi.getAddress();
-        const net = await window.freighterApi.getNetwork();
-        if (addr.address && !addr.error) {
+      const allowed = await withTimeout(window.freighterApi.isAllowed(), 3000, "Freighter check");
+      if (allowed && allowed.isAllowed && !wallet.address) {
+        const addr = await withTimeout(window.freighterApi.getAddress(), 3000, "Freighter address");
+        const net = await withTimeout(window.freighterApi.getNetwork(), 3000, "Freighter network");
+        if (addr && addr.address && !addr.error) {
           wallet.address = addr.address; wallet.network = net.network; wallet.passphrase = net.networkPassphrase;
           renderWallet();
         }
       }
-    } catch { $("walletHint").textContent = "Connect Freighter to get started."; }
+    } catch { if (!wallet.address) notDetected(); }
   })();
 </script>
 </body>
