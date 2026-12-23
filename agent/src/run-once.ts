@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { applyHarvest, evaluateHarvest } from "./fifo.ts";
 import { fetchPrice } from "./price.ts";
+import { fetchAgentBalanceXlm, liveSwapSettings, planLiveSwap } from "./live-swap.ts";
 import { executeHarvestSwap, soroswapConfig } from "./soroswap.ts";
 import { anchorRunProof } from "./stellar.ts";
 import { loadState, saveState, taxCsvPath } from "./store.ts";
@@ -38,17 +39,32 @@ export async function runOnce(mode: "demo" | "live-testnet"): Promise<RunRecord>
     };
   } else if (decision.action === "harvest") {
     const cfg = soroswapConfig();
-    if (cfg.apiKey && cfg.assetOut) {
+    const settings = liveSwapSettings();
+    const balance = settings.enabled && cfg.from ? await fetchAgentBalanceXlm(cfg.from) : null;
+    const plan = planLiveSwap({
+      settings,
+      lotAmountXlm: decision.amount,
+      runs: state.runs,
+      hasApiKey: Boolean(cfg.apiKey),
+      hasAgentSecret: Boolean(process.env.LOSSBOOK_AGENT_SECRET),
+      hasAssetOut: Boolean(cfg.assetOut),
+      hasAgentPublic: Boolean(cfg.from),
+      agentBalanceXlm: balance,
+    });
+    if (plan.action === "skip") {
+      // Fail-closed: enabled but cannot safely swap -> book nothing.
+      decision = { ...decision, action: "skip", reason: plan.reason, newLot: null };
+    } else if (plan.action === "live") {
       try {
-        const result = await executeHarvestSwap(cfg, { amountUnits: decision.amount });
+        const result = await executeHarvestSwap(cfg, { amountUnits: plan.swapAmountXlm });
         swap = {
           mode: result.mode,
           sellTxHash: result.sellTxHash,
           rebuyTxHash: result.rebuyTxHash,
-          note: result.note,
+          swapAmountXlm: plan.swapAmountXlm,
+          note: `${plan.reason} ${result.note}`,
         };
       } catch (err) {
-        // Never book a loss whose swap did not settle.
         decision = {
           ...decision,
           action: "skip",
@@ -61,7 +77,7 @@ export async function runOnce(mode: "demo" | "live-testnet"): Promise<RunRecord>
         mode: "simulated",
         sellTxHash: null,
         rebuyTxHash: null,
-        note: "Simulated swap (disclosed): set SOROSWAP_API_KEY + SOROSWAP_ASSET_OUT for Soroswap testnet quotes; LOSSBOOK_LIVE_SWAP=1 to execute on testnet.",
+        note: "Simulated swap (disclosed): LOSSBOOK_LIVE_SWAP=1 + SOROSWAP_API_KEY enables capped live testnet swaps (max LOSSBOOK_MAX_SWAP_XLM per harvest).",
       };
     }
   }

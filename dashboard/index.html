@@ -271,7 +271,7 @@
         <a class="btn btn-ghost" href="https://stellar.expert/explorer/testnet/contract/CBUURFXOXQDRN5TMCSCYN3RY53DDBGQXXB6MOGSQXSEWXQCKAFPJCFOF" target="_blank" rel="noreferrer">View contract ↗</a>
         <a class="btn btn-ghost" href="https://github.com/murisco/Lossbook" target="_blank" rel="noreferrer">GitHub ↗</a>
       </div>
-      <p class="hero-note">Connect Freighter on <strong>testnet</strong> to deposit test XLM into the vault — signing stays in your wallet. Demo book uses a disclosed $0.30 XLM price and a simulated swap until the live Soroswap round-trip is switched on. <span id="status" role="status" aria-live="polite"></span></p>
+      <p class="hero-note">Connect Freighter on <strong>testnet</strong> to deposit test XLM into the vault — signing stays in your wallet. Demo book uses a disclosed $0.30 XLM price; live Soroswap testnet swaps are capped at 10 XLM per harvest (mode shown per run below). <span id="status" role="status" aria-live="polite"></span></p>
     </div>
 
     <aside class="vault" aria-label="Vault summary">
@@ -415,7 +415,7 @@
           <tbody id="runsBody"><tr><td colspan="5" class="empty">Loading runs…</td></tr></tbody>
         </table>
       </div>
-      <p class="note">Harvests export to a tax-ready CSV (<code>data/tax-export.csv</code> in the repo). Swap mode is shown honestly per run — <span class="mono">simulated</span> in this demo until the Soroswap testnet round-trip goes live.</p>
+      <p class="note">Harvests export to a tax-ready CSV (<code>data/tax-export.csv</code> in the repo). Swap mode is shown honestly per run — <span class="mono">live-testnet</span> runs link sell + rebuy hashes; the swapped slice is capped at 10 XLM even for larger lots.</p>
     </div>
   </section>
 
@@ -466,7 +466,7 @@
         </ul>
       </div>
     </div>
-    <p class="fine"><strong>Honest status:</strong> demo price ($0.30 XLM) and seeded lots are disclosed demo data; swap execution is simulated in this demo until the live Soroswap testnet round-trip is enabled; the vault, policy caps and harvest receipt above are real Stellar testnet transactions. LossBook records and estimates — it is <strong>not tax advice</strong>. Whether a booked loss helps you depends on your jurisdiction and your gains; confirm with a tax professional. Testnet only, no real funds.</p>
+    <p class="fine"><strong>Honest status:</strong> demo price ($0.30 XLM) and seeded lots are disclosed demo data; live Soroswap testnet swaps are capped (10 XLM/harvest, 4/day, kill switch) and labelled per run; the vault, policy caps and harvest receipt above are real Stellar testnet transactions. LossBook records and estimates — it is <strong>not tax advice</strong>. Whether a booked loss helps you depends on your jurisdiction and your gains; confirm with a tax professional. Testnet only, no real funds.</p>
   </footer>
 </main>
 
@@ -530,8 +530,12 @@
       return `<tr><td class="run-time">${esc(fmtTime(r.startedAt))}</td>` +
         `<td><span class="badge-decision ${harvest ? "harvest" : "skip"}">${harvest ? "● HARVEST" : "○ SKIP"}</span></td>` +
         `<td class="reason">${esc(r.decision.reason)}</td>` +
-        `<td class="mode">${esc(r.swap ? r.swap.mode : "—")}</td>` +
-        `<td>${r.proofExplorerUrl ? `<a href="${esc(r.proofExplorerUrl)}" target="_blank" rel="noreferrer">testnet tx ↗</a>` : '<span class="mode">in log</span>'}</td></tr>`;
+        `<td class="mode">${esc(r.swap ? r.swap.mode + (r.swap.swapAmountXlm ? ` · ${r.swap.swapAmountXlm} XLM of ${r.decision.amount} XLM lot` : "") : "—")}</td>` +
+        `<td>${[
+          r.swap?.sellTxHash ? `<a href="https://stellar.expert/explorer/testnet/tx/${esc(r.swap.sellTxHash)}" target="_blank" rel="noreferrer">sell ↗</a>` : "",
+          r.swap?.rebuyTxHash ? `<a href="https://stellar.expert/explorer/testnet/tx/${esc(r.swap.rebuyTxHash)}" target="_blank" rel="noreferrer">rebuy ↗</a>` : "",
+          r.proofExplorerUrl ? `<a href="${esc(r.proofExplorerUrl)}" target="_blank" rel="noreferrer">proof ↗</a>` : "",
+        ].filter(Boolean).join(" · ") || '<span class="mode">in log</span>'}</td></tr>`;
     }).join("") : `<tr><td colspan="5" class="empty">No runs yet — press “Try demo run”.</td></tr>`;
   }
   $("run").addEventListener("click", async (e) => {

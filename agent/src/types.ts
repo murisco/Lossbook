@@ -52,6 +52,8 @@ export interface RunRecord {
     mode: "simulated" | "dry-run" | "live-testnet";
     sellTxHash: string | null;
     rebuyTxHash: string | null;
+    /** Actual XLM swapped on-chain (capped slice); lot amount is decision.amount. */
+    swapAmountXlm?: number;
     note: string;
   } | null;
 }
