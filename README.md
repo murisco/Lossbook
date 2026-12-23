@@ -18,7 +18,7 @@ Built for **Stellar Hacks: Full Orbit** (DoraHacks, Dec 2026). Testnet only in t
 | Testnet owner account | `GDOQR27Q3H7AQ46PWCBPMIFA7ULWFPXWC55KBQV3RX6OT2NZMO2RNZJP` (Friendbot tx `6d89fdd2…a0685`) |
 | Testnet agent account | `GDH2636GEZKFSOU6MRDLTVE6DY3DE5NOMCGQT4X7OREZ5AS3YESQMRJF` (Friendbot tx `58389701…741cc`) |
 | Demo run | HARVEST decision, $120.00 loss booked on 1,000 XLM, position kept (`data/run-log.json`, `data/tax-export.csv`) |
-| Tests | Agent: 19/19 pass (`npm test`, incl. mocked Soroswap + scheduler). Contract: 3/3 pass (`cargo test`, soroban-sdk 25) |
+| Tests | Agent: 30/30 pass (`npm test`, incl. mocked Soroswap, scheduler, wallet + Friendbot). Contract: 3/3 pass (`cargo test`, soroban-sdk 25) |
 | Soroswap testnet swap | ✅ **Live-verified 2026-12-23**: 10 XLM → 1.1290183 USDC ([sell tx](https://stellar.expert/explorer/testnet/tx/09fbf71ed3ab356c9e1d9e6ade2d593d2a08e33fb9fad6bdd7833f1adb9ba672)) → 9.9400916 XLM ([rebuy tx](https://stellar.expert/explorer/testnet/tx/dc18972b7cb2152a6454d81c0fb6ed7dc07c87ea250b4020bd52e691cdacac5d)), both SUCCESS (`data/live-swap-proof.json`). First **unattended** live run on Railway 2026-12-23 14:45 UTC: agent harvested at disclosed demo price $0.26, capped slice 10 XLM sold ([sell tx](https://stellar.expert/explorer/testnet/tx/5429bb96a8eed7dce73082adf590e46db5d06961e2b7fe44b2790eb38bfca7f3)) and 9.9400907 XLM rebought ([rebuy tx](https://stellar.expert/explorer/testnet/tx/51b2821c54b5589bf3e10bb3c7b76a7df23410c5877d0a2752343ec933c95ade)), both SUCCESS; $40 loss booked on the 1,000 XLM lot, position kept. |
 | Agent scheduler | `npm run agent` — 30-min loop, missed-run detection, idempotency guard; runs/missed _PLACEHOLDER at submission_ |
 
@@ -39,10 +39,23 @@ npm run demo     # seeds a loss, runs the decision engine, anchors proof on Stel
 npm run demo:dry # same, without proof anchoring (offline)
 npm start        # dashboard + public proof page at http://localhost:4173
 npm run agent    # 30-minute scheduler loop (run log + missed-run detection)
-npm test         # 23 tests: FIFO engine, Soroswap adapter (mocked), scheduler, wallet validation
+npm test         # 30 tests: FIFO engine, Soroswap adapter (mocked), scheduler, wallet validation
 ```
 
 The demo generates a throwaway Stellar **testnet** account, funds it with Friendbot, and anchors the run-log hash in a testnet transaction memo. No secret is printed or committed.
+
+## Judge test procedure — try it in 2 minutes (wallet connect)
+
+Live site: https://lossbook-production.up.railway.app — testnet only, no real money.
+
+1. **Install Freighter, switch to Testnet.** Install the [Freighter wallet](https://www.freighter.app/), create a wallet, then Freighter → Settings → Network → **Testnet**. LossBook refuses mainnet.
+2. **Connect.** On the live site tap **Connect Wallet** and approve in Freighter. You should see your address with a green **TESTNET** badge next to the live vault balance. Signing never leaves your wallet.
+3. **Fund free test XLM.** Tap **"Fund with test XLM (Friendbot)"** in the wallet panel. Friendbot sends free testnet XLM to your address and your balance refreshes (already-funded accounts are detected and not re-funded).
+4. **Add a purchase lot.** Enter e.g. **100 XLM bought at $0.42** in "Add a purchase lot". LossBook previews your unrealised loss at the disclosed demo price and whether the agent would HARVEST or SKIP.
+5. **Deposit a small amount.** Deposit e.g. **1–10 test XLM**, sign in Freighter, and you get a transaction hash with a Stellar Expert link; the vault balance updates live.
+6. **Check the proof.** The agent run log shows `live-testnet` sell + rebuy hashes, the on-chain section links the vault contract, and booked losses export to the tax-ready CSV (`data/tax-export.csv`).
+
+Honest notes: shared demo vault on Stellar testnet — deposits are real testnet transactions but withdraw is owner-only by contract design, so deposit small test amounts only, never real funds. The book uses a disclosed demo XLM price; live Soroswap testnet swaps are capped at 10 XLM per harvest. Estimates only — not tax advice.
 
 ## Honest status
 

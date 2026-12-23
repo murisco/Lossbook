@@ -55,9 +55,22 @@ autonomously on Stellar.
 npm install
 npm run demo   # seeds a $120 loss on 1,000 XLM, agent harvests, proof anchored on testnet
 npm start      # dashboard + public proof page
-npm test       # 19 agent tests
+npm test       # 30 agent tests
 npm run agent  # 30-minute scheduler loop with missed-run detection
 ```
+
+## Judge test procedure — try it in 2 minutes (wallet connect)
+
+Live site: https://lossbook-production.up.railway.app — testnet only, no real money.
+
+1. **Install Freighter, switch to Testnet.** Install the [Freighter wallet](https://www.freighter.app/), create a wallet, then Freighter → Settings → Network → **Testnet**. LossBook refuses mainnet.
+2. **Connect.** On the live site tap **Connect Wallet** and approve in Freighter. You should see your address with a green **TESTNET** badge next to the live vault balance. Signing never leaves your wallet.
+3. **Fund free test XLM.** Tap **"Fund with test XLM (Friendbot)"** in the wallet panel. Friendbot sends free testnet XLM to your address and your balance refreshes (already-funded accounts are detected and not re-funded).
+4. **Add a purchase lot.** Enter e.g. **100 XLM bought at $0.42** in "Add a purchase lot". LossBook previews your unrealised loss at the disclosed demo price and whether the agent would HARVEST or SKIP.
+5. **Deposit a small amount.** Deposit e.g. **1–10 test XLM**, sign in Freighter, and you get a transaction hash with a Stellar Expert link; the vault balance updates live.
+6. **Check the proof.** The agent run log shows `live-testnet` sell + rebuy hashes, the on-chain section links the vault contract, and booked losses export to the tax-ready CSV (`data/tax-export.csv`).
+
+Honest notes: shared demo vault on Stellar testnet — deposits are real testnet transactions but withdraw is owner-only by contract design, so deposit small test amounts only, never real funds. The book uses a disclosed demo XLM price; live Soroswap testnet swaps are capped at 10 XLM per harvest. Estimates only — not tax advice.
 
 ## Proof
 
@@ -72,7 +85,7 @@ npm run agent  # 30-minute scheduler loop with missed-run detection
 | Proof-anchor tx (testnet) | _PLACEHOLDER — filled by `npm run demo` run_ |
 | Soroswap testnet sell / rebuy tx | ✅ Live 2026-12-23: 10 XLM → 1.1290183 USDC [sell](https://stellar.expert/explorer/testnet/tx/09fbf71ed3ab356c9e1d9e6ade2d593d2a08e33fb9fad6bdd7833f1adb9ba672) → 9.9400916 XLM [rebuy](https://stellar.expert/explorer/testnet/tx/dc18972b7cb2152a6454d81c0fb6ed7dc07c87ea250b4020bd52e691cdacac5d), both SUCCESS |
 | Agent runs / missed runs | _PLACEHOLDER — from scheduler proof log at submission_ |
-| Tests | Agent 19/19 (`npm test`); contract 3/3 (`cargo test`, soroban-sdk 25) |
+| Tests | Agent 30/30 (`npm test`); contract 3/3 (`cargo test`, soroban-sdk 25) |
 | Testnet owner account | `GDOQR27Q3H7AQ46PWCBPMIFA7ULWFPXWC55KBQV3RX6OT2NZMO2RNZJP` |
 | Testnet agent account | `GDH2636GEZKFSOU6MRDLTVE6DY3DE5NOMCGQT4X7OREZ5AS3YESQMRJF` |
 

@@ -205,3 +205,76 @@ export async function submitSignedXdr(signedXdr: unknown) {
     explorerUrl: `https://stellar.expert/explorer/testnet/tx/${sent.hash}`,
   };
 }
+
+export const FRIENDBOT_URL = "https://friendbot.stellar.org";
+const FRIENDBOT_COOLDOWN_MS = 60_000;
+const friendbotAttempts = new Map<string, number>();
+
+type FetchLike = typeof fetch;
+
+/**
+ * Fund a connected testnet account via Friendbot (server-side proxy, so the
+ * browser never hits CORS). Testnet only: the address is validated, an
+ * already-funded account is reported instead of re-funding, and repeat calls
+ * for the same address are cooled down to stay friendly to Friendbot limits.
+ */
+export async function fundWithFriendbot(
+  address: unknown,
+  fetchImpl: FetchLike = fetch,
+  now: () => number = Date.now,
+) {
+  const addr = validateAddress(address);
+  const last = friendbotAttempts.get(addr) ?? 0;
+  if (now() - last < FRIENDBOT_COOLDOWN_MS) {
+    throw new WalletError(
+      "Friendbot was just asked for this address. Wait a minute, then check your balance.",
+      429,
+    );
+  }
+  // Already funded? Report balance instead of asking Friendbot again.
+  try {
+    const acct = await fetchImpl(`${HORIZON_URL}/accounts/${encodeURIComponent(addr)}`);
+    if (acct.ok) {
+      const j = (await acct.json()) as { balances?: { asset_type: string; balance: string }[] };
+      const native = (j.balances ?? []).find((b) => b.asset_type === "native");
+      return {
+        status: "already-funded",
+        address: addr,
+        balanceXlm: native?.balance ?? "0",
+        message: "This testnet account already has XLM — no Friendbot top-up needed.",
+      };
+    }
+    if (acct.status !== 404) throw new Error(`Horizon ${acct.status}`);
+  } catch (err) {
+    if (err instanceof WalletError) throw err;
+    throw new WalletError("Could not check the testnet account balance. Try again shortly.", 502);
+  }
+  friendbotAttempts.set(addr, now());
+  let res: Response;
+  try {
+    res = await fetchImpl(`${FRIENDBOT_URL}/?addr=${encodeURIComponent(addr)}`);
+  } catch {
+    throw new WalletError("Friendbot is unreachable right now. Try again in a minute.", 502);
+  }
+  if (res.status === 429) {
+    throw new WalletError("Friendbot rate limit hit. Wait a minute and try again.", 429);
+  }
+  if (!res.ok) {
+    throw new WalletError(
+      `Friendbot could not fund this account (HTTP ${res.status}). It may already be funded — refresh your balance.`,
+      502,
+    );
+  }
+  let hash: string | null = null;
+  try {
+    const j = (await res.json()) as { hash?: string };
+    hash = typeof j.hash === "string" ? j.hash : null;
+  } catch { /* Friendbot funded but returned no JSON body we can parse. */ }
+  return {
+    status: "funded",
+    address: addr,
+    hash,
+    explorerUrl: hash ? `https://stellar.expert/explorer/testnet/tx/${hash}` : null,
+    message: "Friendbot sent free test XLM to your wallet.",
+  };
+}

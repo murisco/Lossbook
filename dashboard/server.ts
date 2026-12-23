@@ -7,6 +7,7 @@ import { loadState } from "../agent/src/store.ts";
 import {
   WalletError,
   buildDepositXdr,
+  fundWithFriendbot,
   readVault,
   submitSignedXdr,
 } from "./wallet.ts";
@@ -83,6 +84,11 @@ const server = createServer(async (req, res) => {
     }
     if (url.pathname === "/api/vault" && req.method === "GET") {
       sendJson(res, 200, await readVault());
+      return;
+    }
+    if (url.pathname === "/api/friendbot" && req.method === "POST") {
+      const body = await readJsonBody(req);
+      sendJson(res, 200, await fundWithFriendbot(body.address));
       return;
     }
     if (url.pathname === "/api/deposit/build" && req.method === "POST") {
