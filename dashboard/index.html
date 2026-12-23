@@ -271,7 +271,7 @@
         <a class="btn btn-ghost" href="https://stellar.expert/explorer/testnet/contract/CBUURFXOXQDRN5TMCSCYN3RY53DDBGQXXB6MOGSQXSEWXQCKAFPJCFOF" target="_blank" rel="noreferrer">View contract ↗</a>
         <a class="btn btn-ghost" href="https://github.com/murisco/Lossbook" target="_blank" rel="noreferrer">GitHub ↗</a>
       </div>
-      <p class="hero-note">Connect Freighter on <strong>testnet</strong> to deposit test XLM into the vault — signing stays in your wallet. Demo book uses a disclosed $0.30 XLM price; live Soroswap testnet swaps are capped at 10 XLM per harvest (mode shown per run below). <span id="status" role="status" aria-live="polite"></span></p>
+      <p class="hero-note">Connect Freighter on <strong>testnet</strong> to deposit test XLM into the vault — signing stays in your wallet. Demo book uses a disclosed demo XLM price (shown in the portfolio panel); live Soroswap testnet swaps are capped at 10 XLM per harvest (mode shown per run below). <span id="status" role="status" aria-live="polite"></span></p>
     </div>
 
     <aside class="vault" aria-label="Vault summary">
@@ -466,7 +466,7 @@
         </ul>
       </div>
     </div>
-    <p class="fine"><strong>Honest status:</strong> demo price ($0.30 XLM) and seeded lots are disclosed demo data; live Soroswap testnet swaps are capped (10 XLM/harvest, 4/day, kill switch) and labelled per run; the vault, policy caps and harvest receipt above are real Stellar testnet transactions. LossBook records and estimates — it is <strong>not tax advice</strong>. Whether a booked loss helps you depends on your jurisdiction and your gains; confirm with a tax professional. Testnet only, no real funds.</p>
+    <p class="fine"><strong>Honest status:</strong> demo price and seeded lots are disclosed demo data; live Soroswap testnet swaps are capped (10 XLM/harvest, 4/day, kill switch) and labelled per run; the vault, policy caps and harvest receipt above are real Stellar testnet transactions. LossBook records and estimates — it is <strong>not tax advice</strong>. Whether a booked loss helps you depends on your jurisdiction and your gains; confirm with a tax professional. Testnet only, no real funds.</p>
   </footer>
 </main>
 
@@ -504,6 +504,7 @@
       $("policyExpiry").textContent = s.policy.expiry;
     }
 
+    window.__demoPrice = s.price.priceUsd;
     $("price").textContent = money(s.price.priceUsd);
     $("priceSource").textContent = "Source: " + s.price.source;
     $("cost").textContent = money(s.unrealised.costUsd);
@@ -683,7 +684,7 @@
 
   // Purchase-lot preview (browser-local, honest demo labelling)
   function previewLot(amount, cost, date) {
-    const price = 0.30; // disclosed demo price
+    const price = window.__demoPrice ?? 0.30; // disclosed demo price from /api/state
     const basis = amount * cost, value = amount * price, pnl = value - basis;
     const lossBps = cost > 0 ? Math.round((cost - price) / cost * 10000) : 0;
     const estBenefit = Math.max(0, -pnl) * 0.18, estCost = value * 0.006;
