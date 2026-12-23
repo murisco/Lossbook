@@ -1,0 +1,207 @@
+// Wallet endpoints: Freighter connect support (testnet only).
+//
+// The browser talks to the Freighter extension via the official
+// @stellar/freighter-api bundle (served same-origin at /freighter-api.js).
+// Signing always happens inside the user's wallet; this server only
+// (a) reads vault state via Soroban RPC simulation, (b) builds an unsigned
+// deposit invocation XDR for the connected address, and (c) submits the
+// signed XDR the wallet returns. No keys ever reach this server.
+import {
+  Address,
+  BASE_FEE,
+  Contract,
+  Networks,
+  StrKey,
+  Transaction,
+  TransactionBuilder,
+  nativeToScVal,
+  rpc,
+  scValToNative,
+} from "@stellar/stellar-sdk";
+
+export const VAULT_CONTRACT_ID =
+  process.env.LOSSBOOK_VAULT_CONTRACT_ID ??
+  "CBUURFXOXQDRN5TMCSCYN3RY53DDBGQXXB6MOGSQXSEWXQCKAFPJCFOF";
+export const RPC_URL = "https://soroban-testnet.stellar.org";
+export const HORIZON_URL = "https://horizon-testnet.stellar.org";
+export const NETWORK_PASSPHRASE = Networks.TESTNET;
+if (NETWORK_PASSPHRASE !== "Test SDF Network ; September 2015") {
+  throw new Error("Refusing: not the Stellar testnet passphrase");
+}
+// Existing funded testnet account used as simulation source for read calls.
+const SIM_SOURCE = "GDH2636GEZKFSOU6MRDLTVE6DY3DE5NOMCGQT4X7OREZ5AS3YESQMRJF";
+export const MAX_DEPOSIT_XLM = 1000;
+
+export class WalletError extends Error {
+  status: number;
+  constructor(message: string, status = 400) {
+    super(message);
+    this.status = status;
+  }
+}
+
+/** Validate a Stellar account address (G...). Returns it or throws. */
+export function validateAddress(value: unknown): string {
+  if (typeof value !== "string" || !StrKey.isValidEd25519PublicKey(value)) {
+    throw new WalletError("Invalid Stellar address: expected a G... account on testnet.");
+  }
+  return value;
+}
+
+/** Parse an XLM amount (string or number) into stroops (bigint). */
+export function parseAmountToStroops(value: unknown): bigint {
+  const text = typeof value === "number" ? String(value) : value;
+  if (typeof text !== "string" || !/^\d+(\.\d{1,7})?$/.test(text.trim())) {
+    throw new WalletError("Invalid amount: enter a positive XLM amount with up to 7 decimals.");
+  }
+  const [whole, frac = ""] = text.trim().split(".");
+  const stroops = BigInt(whole) * 10_000_000n + BigInt(frac.padEnd(7, "0"));
+  if (stroops <= 0n) throw new WalletError("Amount must be greater than 0 XLM.");
+  if (stroops > BigInt(MAX_DEPOSIT_XLM) * 10_000_000n) {
+    throw new WalletError(`Demo cap: deposits are limited to ${MAX_DEPOSIT_XLM} testnet XLM.`);
+  }
+  return stroops;
+}
+
+export function stroopsToXlm(stroops: bigint): string {
+  const whole = stroops / 10_000_000n;
+  const frac = (stroops % 10_000_000n).toString().padStart(7, "0").replace(/0+$/, "");
+  return frac ? `${whole}.${frac}` : whole.toString();
+}
+
+const server = new rpc.Server(RPC_URL);
+const vault = new Contract(VAULT_CONTRACT_ID);
+
+async function simulateRead(method: string) {
+  const account = await server.getAccount(SIM_SOURCE);
+  const tx = new TransactionBuilder(account, {
+    fee: BASE_FEE,
+    networkPassphrase: NETWORK_PASSPHRASE,
+  })
+    .addOperation(vault.call(method))
+    .setTimeout(60)
+    .build();
+  const sim = await server.simulateTransaction(tx);
+  if (rpc.Api.isSimulationError(sim)) {
+    throw new WalletError(`Vault read (${method}) failed: ${sim.error}`, 502);
+  }
+  return scValToNative(sim.result!.retval);
+}
+
+/** Live vault state read from Soroban testnet (balance, policy, receipts). */
+export async function readVault() {
+  const [balance, policy, harvestCount, totalLoss, paused] = await Promise.all([
+    simulateRead("balance"),
+    simulateRead("policy"),
+    simulateRead("harvest_count"),
+    simulateRead("total_loss_booked"),
+    simulateRead("is_paused"),
+  ]);
+  return {
+    contractId: VAULT_CONTRACT_ID,
+    network: "testnet",
+    balanceStroops: String(balance),
+    balanceXlm: stroopsToXlm(BigInt(balance)),
+    harvestCount: Number(harvestCount),
+    totalLossBooked: String(totalLoss),
+    paused: Boolean(paused),
+    policy: policy
+      ? {
+          agent: policy.agent,
+          maxPerHarvestStroops: String(policy.max_per_harvest),
+          maxPerHarvestXlm: stroopsToXlm(BigInt(policy.max_per_harvest)),
+          thresholdBps: Number(policy.threshold_bps),
+          expiry: Number(policy.expiry),
+        }
+      : null,
+    explorerUrl: `https://stellar.expert/explorer/testnet/contract/${VAULT_CONTRACT_ID}`,
+  };
+}
+
+/**
+ * Build an unsigned, simulated+assembled deposit invocation for the
+ * connected wallet to sign in Freighter. Source = user address, so the
+ * wallet signature also satisfies the contract's from.require_auth().
+ */
+export async function buildDepositXdr(address: unknown, amount: unknown) {
+  const from = validateAddress(address);
+  const stroops = parseAmountToStroops(amount);
+  let account;
+  try {
+    account = await server.getAccount(from);
+  } catch {
+    throw new WalletError(
+      "Account not found on Stellar testnet. Fund it first (Freighter testnet faucet / Friendbot), then retry.",
+      404,
+    );
+  }
+  const tx = new TransactionBuilder(account, {
+    fee: BASE_FEE,
+    networkPassphrase: NETWORK_PASSPHRASE,
+  })
+    .addOperation(
+      vault.call(
+        "deposit",
+        new Address(from).toScVal(),
+        nativeToScVal(stroops, { type: "i128" }),
+      ),
+    )
+    .setTimeout(180)
+    .build();
+  let prepared;
+  try {
+    prepared = await server.prepareTransaction(tx);
+  } catch (err) {
+    throw new WalletError(
+      `Deposit simulation failed (check balance covers amount + fees/reserve): ${(err as Error).message}`,
+      502,
+    );
+  }
+  return {
+    xdr: prepared.toXDR(),
+    networkPassphrase: NETWORK_PASSPHRASE,
+    contractId: VAULT_CONTRACT_ID,
+    amountXlm: stroopsToXlm(stroops),
+    amountStroops: stroops.toString(),
+  };
+}
+
+/** Submit a wallet-signed deposit XDR and wait for the result. */
+export async function submitSignedXdr(signedXdr: unknown) {
+  if (typeof signedXdr !== "string" || signedXdr.length < 20 || signedXdr.length > 100_000) {
+    throw new WalletError("Invalid signed transaction XDR.");
+  }
+  let tx: Transaction;
+  try {
+    tx = new Transaction(signedXdr, NETWORK_PASSPHRASE);
+  } catch {
+    throw new WalletError("Could not parse signed XDR for Stellar testnet.");
+  }
+  if (tx.signatures.length === 0) {
+    throw new WalletError("Transaction is not signed. Approve it in Freighter first.");
+  }
+  const sent = await server.sendTransaction(tx);
+  if (sent.status === "ERROR") {
+    throw new WalletError(`Submission rejected: ${JSON.stringify(sent.errorResult)}`, 502);
+  }
+  for (let i = 0; i < 30; i++) {
+    const result = await server.getTransaction(sent.hash);
+    if (result.status === "SUCCESS") {
+      return {
+        hash: sent.hash,
+        status: "SUCCESS",
+        ledger: result.ledger,
+        explorerUrl: `https://stellar.expert/explorer/testnet/tx/${sent.hash}`,
+      };
+    }
+    if (result.status === "FAILED") {
+      throw new WalletError(`Deposit failed on-chain: ${sent.hash}`, 502);
+    }
+    await new Promise((r) => setTimeout(r, 2000));
+  }
+  return {
+    hash: sent.hash,
+    status: "PENDING",
+    explorerUrl: `https://stellar.expert/explorer/testnet/tx/${sent.hash}`,
+  };
+}

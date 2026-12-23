@@ -1,8 +1,9 @@
 {
   "dependencies": {
+    "@stellar/freighter-api": "^6.0.1",
     "@stellar/stellar-sdk": "^17.5.0"
   },
-  "description": "LossBook \u2014 Stellar AI agent that books crypto losses for tax while you keep the coin",
+  "description": "LossBook — Stellar AI agent that books crypto losses for tax while you keep the coin",
   "engines": {
     "node": ">=22"
   },

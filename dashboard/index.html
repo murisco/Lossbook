@@ -204,6 +204,43 @@
     .brand small{display:none}
     section{padding-top:30px}
   }
+
+  /* Wallet */
+  .wallet-btn{padding:10px 18px;min-height:42px;font-size:14px}
+  .wallet-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:14px}
+  .wallet-card h3{margin:0 0 6px;font-size:18px}
+  .wallet-card .sub2{color:var(--muted);font-size:14px;line-height:1.6;margin:0 0 18px}
+  .addr-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:rgba(5,11,20,.55);
+    border:1px solid var(--line);border-radius:14px;padding:13px 15px;margin-bottom:14px}
+  .addr-row .mono{font-size:13.5px;color:#cfe3ff}
+  .net-badge{font-size:11.5px;font-weight:800;letter-spacing:.07em;border-radius:999px;padding:4px 11px;white-space:nowrap}
+  .net-badge.ok{color:#03231a;background:linear-gradient(92deg,var(--teal),#5eead4)}
+  .net-badge.bad{color:#ffd9a3;border:1px solid rgba(255,180,84,.55);background:rgba(255,180,84,.12)}
+  .mini-btn{background:rgba(148,197,255,.08);border:1px solid var(--line2);color:var(--text);
+    border-radius:999px;padding:6px 13px;font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit}
+  .mini-btn:hover{background:rgba(148,197,255,.16)}
+  .bal-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+  .bal{background:rgba(5,11,20,.45);border:1px solid var(--line);border-radius:14px;padding:15px}
+  .bal .label{color:var(--faint);font-size:11.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+  .bal .num{font-size:24px;font-weight:830;margin-top:6px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+  .bal .sub{color:var(--muted);font-size:12.5px;margin-top:3px}
+  .field{margin-bottom:12px}
+  .field label{display:block;font-size:13px;font-weight:700;color:var(--muted);margin-bottom:7px}
+  .field input{width:100%;background:rgba(5,11,20,.6);border:1px solid var(--line2);border-radius:12px;
+    color:var(--text);padding:13px 15px;font-size:16px;font-family:inherit}
+  .field input:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:transparent}
+  .form-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+  .wallet-msg{font-size:14px;line-height:1.6;margin-top:14px;color:var(--muted);overflow-wrap:anywhere}
+  .wallet-msg:empty{display:none}
+  .wallet-msg.err{color:#ffb3b3}
+  .wallet-msg.ok{color:#b8f5dd}
+  .warn{border:1px solid rgba(255,180,84,.4);background:rgba(255,180,84,.07);border-radius:14px;
+    padding:13px 15px;font-size:13.5px;line-height:1.6;color:#ffe2b8;margin-bottom:16px}
+  .preview{background:rgba(46,230,168,.06);border:1px solid rgba(46,230,168,.3);border-radius:14px;
+    padding:15px;font-size:14.5px;line-height:1.65;margin-top:14px}
+  .preview:empty{display:none}
+  @media (max-width:980px){.wallet-grid{grid-template-columns:1fr}}
+  @media (max-width:560px){.bal-grid,.form-row{grid-template-columns:1fr}.wallet-btn{padding:9px 14px}}
 </style>
 </head>
 <body>
@@ -214,8 +251,9 @@
       <span>LossBook<small>On Stellar</small></span>
     </a>
     <nav aria-label="Sections">
-      <a href="#proof">Proof</a><a href="#how">How it works</a><a href="#portfolio">Portfolio</a><a href="#runs">Agent log</a><a href="#onchain">On-chain</a>
+      <a href="#wallet">Wallet</a><a href="#proof">Proof</a><a href="#how">How it works</a><a href="#portfolio">Portfolio</a><a href="#runs">Agent log</a><a href="#onchain">On-chain</a>
     </nav>
+    <button class="btn btn-primary wallet-btn" id="connectBtn" type="button">Connect Wallet</button>
     <span class="status"><span class="dot" aria-hidden="true"></span>Agent live · Stellar testnet</span>
   </div>
 </header>
@@ -228,11 +266,12 @@
       <h1>Books your crypto losses for tax. <span class="grad">You keep the coin.</span></h1>
       <p class="lede">Sign <strong>one capped permission</strong> into a Soroban vault. Every <strong>30 minutes</strong> the LossBook agent checks your FIFO purchase lots against today’s price — and when a loss is worth booking, it swaps out and straight back, records the loss, and publishes the proof. Built for Nigeria’s 2026 FIFO rules, where losses only offset digital-asset gains.</p>
       <div class="ctas">
-        <button class="btn btn-primary" id="run" type="button">▶&nbsp; Try demo run</button>
+        <button class="btn btn-primary" id="connectBtnHero" type="button">Connect Freighter Wallet</button>
+        <button class="btn btn-ghost" id="run" type="button">▶&nbsp; Try demo run</button>
         <a class="btn btn-ghost" href="https://stellar.expert/explorer/testnet/contract/CBUURFXOXQDRN5TMCSCYN3RY53DDBGQXXB6MOGSQXSEWXQCKAFPJCFOF" target="_blank" rel="noreferrer">View contract ↗</a>
         <a class="btn btn-ghost" href="https://github.com/murisco/Lossbook" target="_blank" rel="noreferrer">GitHub ↗</a>
       </div>
-      <p class="hero-note">No real money, no keys. Demo uses a disclosed $0.30 XLM price and a simulated swap until the live Soroswap round-trip is switched on. <span id="status" role="status" aria-live="polite"></span></p>
+      <p class="hero-note">Connect Freighter on <strong>testnet</strong> to deposit test XLM into the vault — signing stays in your wallet. Demo book uses a disclosed $0.30 XLM price and a simulated swap until the live Soroswap round-trip is switched on. <span id="status" role="status" aria-live="polite"></span></p>
     </div>
 
     <aside class="vault" aria-label="Vault summary">
@@ -253,6 +292,63 @@
       </div>
     </aside>
   </div>
+
+
+  <!-- Wallet -->
+  <section id="wallet" aria-label="Connect wallet">
+    <div class="sec-head">
+      <div><h2>Your wallet, your keys</h2>
+      <p>Connect Freighter on <strong>Stellar testnet</strong>, see your balance next to the live vault, add a purchase lot, and deposit test XLM with a signature that never leaves your wallet.</p></div>
+    </div>
+    <div class="wallet-grid">
+      <div class="card wallet-card">
+        <h3>Freighter wallet</h3>
+        <p class="sub2" id="walletHint">Checking for the Freighter extension…</p>
+        <div id="walletDisconnected">
+          <button class="btn btn-primary" id="connectBtnPanel" type="button">Connect Freighter Wallet</button>
+          <p class="wallet-msg" id="walletInstall" hidden>No Freighter found in this browser. <a href="https://www.freighter.app/" target="_blank" rel="noreferrer">Install Freighter ↗</a>, create a wallet, switch it to <strong>Testnet</strong>, fund it with test XLM, then refresh this page.</p>
+        </div>
+        <div id="walletConnected" hidden>
+          <div class="addr-row">
+            <span class="mono" id="walletAddrShort">—</span>
+            <span class="net-badge ok" id="walletNet">TESTNET</span>
+            <button class="mini-btn" id="copyAddr" type="button">Copy</button>
+            <a class="mini-btn" id="walletExplorer" href="#" target="_blank" rel="noreferrer">Explorer ↗</a>
+            <button class="mini-btn" id="disconnectBtn" type="button">Disconnect</button>
+          </div>
+          <div class="bal-grid">
+            <div class="bal"><div class="label">Your wallet</div><div class="num" id="walletBal">—</div><div class="sub">XLM on Stellar testnet</div></div>
+            <div class="bal"><div class="label">Vault balance (live)</div><div class="num" id="vaultBal">—</div><div class="sub" id="vaultBalSub">reading Soroban testnet…</div></div>
+          </div>
+          <div class="warn" id="wrongNet" hidden>⚠️ Your Freighter is not on Testnet. Open Freighter → network selector → choose <strong>Testnet</strong>, then reconnect. LossBook never touches mainnet.</div>
+          <form id="depositForm">
+            <div class="field">
+              <label for="depositAmount">Deposit test XLM into the vault</label>
+              <input id="depositAmount" type="number" inputmode="decimal" min="0.0000001" max="1000" step="any" placeholder="e.g. 10" required />
+            </div>
+            <button class="btn btn-primary" id="depositBtn" type="submit" style="width:100%;justify-content:center">Deposit via Freighter</button>
+          </form>
+          <p class="note">Honest demo note: this is a shared hackathon vault on testnet. Deposits are real testnet transactions, but withdraw is owner-only by contract design — deposit small test amounts only, never real funds.</p>
+        </div>
+        <p class="wallet-msg" id="walletMsg" role="status" aria-live="polite"></p>
+      </div>
+
+      <div class="card wallet-card">
+        <h3>Add a purchase lot</h3>
+        <p class="sub2">Tell LossBook what you paid. It previews your unrealised loss at the demo price and whether the agent would harvest it. Saved only in this browser.</p>
+        <form id="lotForm">
+          <div class="form-row">
+            <div class="field"><label for="lotAmount">Amount (XLM)</label><input id="lotAmount" type="number" inputmode="decimal" min="0" step="any" placeholder="1000" required /></div>
+            <div class="field"><label for="lotCost">Cost / XLM ($)</label><input id="lotCost" type="number" inputmode="decimal" min="0" step="any" placeholder="0.42" required /></div>
+            <div class="field"><label for="lotDate">Bought on</label><input id="lotDate" type="date" required /></div>
+          </div>
+          <button class="btn btn-ghost" type="submit" style="width:100%;justify-content:center">Preview my loss</button>
+        </form>
+        <div class="preview" id="lotPreview"></div>
+        <p class="note">Preview uses the disclosed demo price and the demo policy (harvest at ≥10% below cost when estimated benefit beats ~0.6% costs). Estimate only — not tax advice.</p>
+      </div>
+    </div>
+  </section>
 
   <!-- Proof band -->
   <section id="proof" aria-label="Public proof">
@@ -374,6 +470,7 @@
   </footer>
 </main>
 
+<script src="/freighter-api.js"></script>
 <script>
   const $ = (id) => document.getElementById(id);
   const money = (n) => (n < 0 ? "-$" : "$") + Math.abs(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -452,6 +549,182 @@
   });
   load().catch(() => { $("status").textContent = "Could not load live state — refresh to retry."; });
   setInterval(() => load().catch(() => {}), 60000);
+
+  // ---------- Freighter wallet (testnet only) ----------
+  const TESTNET_PASSPHRASE = "Test SDF Network ; September 2015";
+  const wallet = { address: null, network: null, passphrase: null, installed: false };
+  const shortAddr = (a) => a ? a.slice(0, 6) + "…" + a.slice(-6) : "—";
+  function walletMsg(text, kind) {
+    const el = $("walletMsg");
+    el.innerHTML = text || "";
+    el.className = "wallet-msg" + (kind ? " " + kind : "");
+  }
+  function setConnectLabels() {
+    const label = wallet.address ? shortAddr(wallet.address) : "Connect Wallet";
+    $("connectBtn").textContent = label;
+    $("connectBtnHero").textContent = wallet.address ? "Wallet: " + shortAddr(wallet.address) : "Connect Freighter Wallet";
+  }
+  async function fetchWalletBalance(address) {
+    try {
+      const r = await fetch("https://horizon-testnet.stellar.org/accounts/" + encodeURIComponent(address));
+      if (r.status === 404) { $("walletBal").textContent = "0"; walletMsg("This testnet account is not funded yet. Use Freighter's testnet faucet or Friendbot, then reconnect.", "err"); return; }
+      const j = await r.json();
+      const native = (j.balances || []).find((b) => b.asset_type === "native");
+      $("walletBal").textContent = native ? Number(native.balance).toLocaleString(undefined, { maximumFractionDigits: 4 }) : "0";
+    } catch { $("walletBal").textContent = "—"; }
+  }
+  async function refreshVault() {
+    try {
+      const v = await (await fetch("/api/vault")).json();
+      if (v.error) throw new Error(v.error);
+      $("vaultBal").textContent = Number(v.balanceXlm).toLocaleString(undefined, { maximumFractionDigits: 4 }) + " XLM";
+      $("vaultBalSub").textContent = v.harvestCount + " harvest receipt(s) · cap " + v.policy.maxPerHarvestXlm + " XLM · ≥" + (v.policy.thresholdBps / 100) + "% loss" + (v.paused ? " · PAUSED" : "");
+    } catch (e) { $("vaultBal").textContent = "—"; $("vaultBalSub").textContent = "vault read failed: " + e.message; }
+  }
+  function renderWallet() {
+    const connected = Boolean(wallet.address);
+    $("walletDisconnected").hidden = connected;
+    $("walletConnected").hidden = !connected;
+    setConnectLabels();
+    if (!connected) return;
+    const onTestnet = wallet.passphrase === TESTNET_PASSPHRASE;
+    $("walletAddrShort").textContent = shortAddr(wallet.address);
+    $("walletAddrShort").title = wallet.address;
+    const badge = $("walletNet");
+    badge.textContent = (wallet.network || "UNKNOWN").toUpperCase();
+    badge.className = "net-badge " + (onTestnet ? "ok" : "bad");
+    $("wrongNet").hidden = onTestnet;
+    $("depositBtn").disabled = !onTestnet;
+    $("walletExplorer").href = "https://stellar.expert/explorer/testnet/account/" + wallet.address;
+    $("walletHint").textContent = onTestnet
+      ? "Connected. Signing stays inside Freighter — LossBook never sees your keys."
+      : "Connected, but on the wrong network for this demo.";
+    fetchWalletBalance(wallet.address);
+    refreshVault();
+  }
+  async function connectWallet() {
+    walletMsg("");
+    if (!window.freighterApi) { $("walletInstall").hidden = false; return; }
+    try {
+      const conn = await window.freighterApi.isConnected();
+      wallet.installed = Boolean(conn.isConnected);
+      if (!wallet.installed) {
+        $("walletInstall").hidden = false;
+        $("walletHint").textContent = "Freighter extension not detected in this browser.";
+        return;
+      }
+      const access = await window.freighterApi.requestAccess();
+      if (access.error) throw new Error(access.error.message || "Access declined in Freighter.");
+      const net = await window.freighterApi.getNetwork();
+      if (net.error) throw new Error(net.error.message || "Could not read Freighter network.");
+      wallet.address = access.address;
+      wallet.network = net.network;
+      wallet.passphrase = net.networkPassphrase;
+      renderWallet();
+      if (wallet.passphrase === TESTNET_PASSPHRASE) walletMsg("Connected on Stellar testnet. You can deposit test XLM below.", "ok");
+    } catch (e) {
+      walletMsg("Connect failed: " + esc(e.message), "err");
+    }
+  }
+  function disconnectWallet() {
+    // Freighter API v6 has no programmatic disconnect; reset local UI state.
+    wallet.address = null; wallet.network = null; wallet.passphrase = null;
+    $("walletHint").textContent = "Disconnected here. To fully revoke, remove this site in Freighter settings.";
+    walletMsg("");
+    renderWallet();
+  }
+  ["connectBtn", "connectBtnHero", "connectBtnPanel"].forEach((id) =>
+    $(id).addEventListener("click", () => wallet.address
+      ? document.getElementById("wallet").scrollIntoView({ behavior: "smooth" })
+      : connectWallet()));
+  $("disconnectBtn").addEventListener("click", disconnectWallet);
+  $("copyAddr").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(wallet.address); walletMsg("Address copied.", "ok"); }
+    catch { walletMsg(wallet.address); }
+  });
+
+  $("depositForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = $("depositBtn");
+    const amount = $("depositAmount").value;
+    btn.disabled = true;
+    try {
+      if (!wallet.address) throw new Error("Connect Freighter first.");
+      if (wallet.passphrase !== TESTNET_PASSPHRASE) throw new Error("Switch Freighter to Testnet first.");
+      walletMsg("Building deposit transaction…");
+      const buildRes = await fetch("/api/deposit/build", {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ address: wallet.address, amount }),
+      });
+      const build = await buildRes.json();
+      if (!buildRes.ok) throw new Error(build.error || "Could not build deposit.");
+      walletMsg("Approve the deposit in Freighter…");
+      const signed = await window.freighterApi.signTransaction(build.xdr, {
+        networkPassphrase: TESTNET_PASSPHRASE, address: wallet.address,
+      });
+      if (signed.error) throw new Error(signed.error.message || "Signing declined in Freighter.");
+      walletMsg("Submitting to Stellar testnet…");
+      const subRes = await fetch("/api/deposit/submit", {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ signedXdr: signed.signedTxXdr }),
+      });
+      const sub = await subRes.json();
+      if (!subRes.ok) throw new Error(sub.error || "Submission failed.");
+      walletMsg("✅ Deposited " + esc(build.amountXlm) + " test XLM. Tx: <a href=\"" + esc(sub.explorerUrl) + "\" target=\"_blank\" rel=\"noreferrer\">" + esc(sub.hash.slice(0, 12)) + "… ↗</a> (" + esc(sub.status) + ")", "ok");
+      await Promise.all([fetchWalletBalance(wallet.address), refreshVault(), load().catch(() => {})]);
+    } catch (err) {
+      walletMsg("Deposit failed: " + esc(err.message), "err");
+    } finally { btn.disabled = wallet.passphrase !== TESTNET_PASSPHRASE; }
+  });
+
+  // Purchase-lot preview (browser-local, honest demo labelling)
+  function previewLot(amount, cost, date) {
+    const price = 0.30; // disclosed demo price
+    const basis = amount * cost, value = amount * price, pnl = value - basis;
+    const lossBps = cost > 0 ? Math.round((cost - price) / cost * 10000) : 0;
+    const estBenefit = Math.max(0, -pnl) * 0.18, estCost = value * 0.006;
+    const would = pnl < 0 && lossBps >= 1000 && estBenefit > estCost;
+    $("lotPreview").innerHTML =
+      "<strong>Your lot:</strong> " + amount.toLocaleString() + " XLM bought " + esc(date) + " at " + money(cost) + "<br>" +
+      "Cost basis <strong>" + money(basis) + "</strong> · value at demo price <strong>" + money(value) + "</strong> · " +
+      (pnl < 0 ? "unrealised loss <strong class=\"amber-t\">" + money(-pnl) + "</strong> (" + (lossBps / 100).toFixed(1) + "% below cost)"
+               : "unrealised gain <strong class=\"teal\">" + money(pnl) + "</strong>") + "<br>" +
+      (would
+        ? "🤖 <strong>Agent would HARVEST:</strong> loss passes the 10% threshold and estimated benefit " + money(estBenefit) + " beats est. costs " + money(estCost) + ". Loss booked, coin kept, new basis " + money(price) + "/XLM."
+        : "🤖 <strong>Agent would SKIP for now:</strong> " + (pnl >= 0 ? "no loss to book." : lossBps < 1000 ? "loss is under the 10% threshold." : "estimated benefit does not beat swap costs yet."));
+  }
+  $("lotForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const amount = Number($("lotAmount").value), cost = Number($("lotCost").value), date = $("lotDate").value;
+    if (!(amount > 0) || !(cost > 0) || !date) return;
+    try { localStorage.setItem("lossbook-lot", JSON.stringify({ amount, cost, date })); } catch {}
+    previewLot(amount, cost, date);
+  });
+  try {
+    const saved = JSON.parse(localStorage.getItem("lossbook-lot") || "null");
+    if (saved) { $("lotAmount").value = saved.amount; $("lotCost").value = saved.cost; $("lotDate").value = saved.date; previewLot(saved.amount, saved.cost, saved.date); }
+  } catch {}
+
+  // Detect Freighter on load; auto-show address if already allowed.
+  (async () => {
+    refreshVault();
+    if (!window.freighterApi) { $("walletHint").textContent = "Freighter extension not detected."; $("walletInstall").hidden = false; return; }
+    try {
+      const conn = await window.freighterApi.isConnected();
+      wallet.installed = Boolean(conn.isConnected);
+      if (!wallet.installed) { $("walletHint").textContent = "Freighter extension not detected in this browser."; $("walletInstall").hidden = false; return; }
+      $("walletHint").textContent = "Freighter detected. Connect to see your testnet balance and deposit.";
+      const allowed = await window.freighterApi.isAllowed();
+      if (allowed.isAllowed) {
+        const addr = await window.freighterApi.getAddress();
+        const net = await window.freighterApi.getNetwork();
+        if (addr.address && !addr.error) {
+          wallet.address = addr.address; wallet.network = net.network; wallet.passphrase = net.networkPassphrase;
+          renderWallet();
+        }
+      }
+    } catch { $("walletHint").textContent = "Connect Freighter to get started."; }
+  })();
 </script>
 </body>
 </html>

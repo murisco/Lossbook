@@ -39,7 +39,7 @@ npm run demo     # seeds a loss, runs the decision engine, anchors proof on Stel
 npm run demo:dry # same, without proof anchoring (offline)
 npm start        # dashboard + public proof page at http://localhost:4173
 npm run agent    # 30-minute scheduler loop (run log + missed-run detection)
-npm test         # 19 tests: FIFO engine, Soroswap adapter (mocked), scheduler
+npm test         # 23 tests: FIFO engine, Soroswap adapter (mocked), scheduler, wallet validation
 ```
 
 The demo generates a throwaway Stellar **testnet** account, funds it with Friendbot, and anchors the run-log hash in a testnet transaction memo. No secret is printed or committed.
@@ -54,7 +54,8 @@ The demo generates a throwaway Stellar **testnet** account, funds it with Friend
 - ✅ 30-minute agent scheduler with missed-run detection, price-source fallback (demo → CoinGecko → Soroswap, fail-closed) and an idempotency guard so the same lots are never harvested twice
 - 🚧 Live Soroswap testnet round-trip (needs API key, runtime-resolved test-token address, trustline, egress approval) — not yet verified live
 - ✅ Vault deployed to Stellar testnet ([`CBUURFXOXQDRN5TMCSCYN3RY53DDBGQXXB6MOGSQXSEWXQCKAFPJCFOF`](https://stellar.expert/explorer/testnet/contract/CBUURFXOXQDRN5TMCSCYN3RY53DDBGQXXB6MOGSQXSEWXQCKAFPJCFOF)): initialized with capped policy, 100 XLM deposited, agent harvest receipt #0 recorded and verified on-chain (`scripts/deploy-testnet.mjs`, `data/deployment-testnet.json`)
-- 🚧 Dashboard wired to live contract state
+- ✅ Freighter wallet connect (testnet): connect/disconnect states, wrong-network guard, wallet + live vault balances, purchase-lot loss preview, and deposit flow — server builds the unsigned Soroban deposit XDR, Freighter signs, server submits and returns the tx hash. Signing never leaves the wallet; shared demo vault, withdraw is owner-only, deposit small test amounts only
+- ✅ Dashboard reads live vault state (`/api/vault`: balance, policy caps, harvest count from Soroban testnet)
 - 🚧 Mainnet: not enabled. No real funds.
 
 ## Submission pack
