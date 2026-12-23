@@ -389,7 +389,7 @@
     </div>
     <div class="guide-grid">
       <div class="guide-step"><div class="n">1</div><h3>Install Varial Wallet (formerly Freighter), switch to Testnet</h3>
-        <p>Use whatever wallet you prefer. <strong>Phone:</strong> install the <strong>Varial Wallet app</strong> (formerly Freighter — same wallet, new name), Lobstr or xBull, create a wallet, switch it to <strong>Testnet</strong>, then connect below via <strong>Mobile wallet app (WalletConnect)</strong> and approve in the app. <strong>Computer:</strong> install the <a href="https://www.freighter.app/" target="_blank" rel="noreferrer">Varial Wallet extension ↗</a> (or xBull / Lobstr extension), switch to <strong>Testnet</strong>. <strong>No extension?</strong> Albedo web wallet works in a popup. LossBook refuses mainnet.</p></div>
+        <p>Use whatever wallet you prefer. <strong>Phone:</strong> install the <strong>Varial Wallet app</strong> (formerly Freighter — same wallet, new name), Lobstr or xBull, create a wallet, switch it to <strong>Testnet</strong>, then either open this site in the Varial app browser and tap <strong>Connect → Varial Wallet — connect in this browser</strong> (approve in Varial, no QR), or connect below via <strong>Mobile wallet app (WalletConnect)</strong> and tap your app approve button. <strong>Computer:</strong> install the <a href="https://www.freighter.app/" target="_blank" rel="noreferrer">Varial Wallet extension ↗</a> (or xBull / Lobstr extension), switch to <strong>Testnet</strong>. <strong>No extension?</strong> Albedo web wallet works in a popup. LossBook refuses mainnet.</p></div>
       <div class="guide-step"><div class="n">2</div><h3>Connect your wallet</h3>
         <p>Tap <a href="#wallet"><strong>Connect Wallet</strong></a> and pick your wallet — mobile app, desktop extension or Albedo. Approve there; you should see your address, auto-read holdings and a green <strong>TESTNET</strong> badge. Also pick your <strong>tax country</strong> at the top (instant vs 31-day mode).</p></div>
       <div class="guide-step"><div class="n">3</div><h3>Fund free test XLM</h3>
@@ -645,6 +645,7 @@
     <p>Testnet only. Signing always stays in your wallet — LossBook never sees your keys.</p>
     <div id="wcQr" aria-live="polite"></div>
     <div class="picker-list" id="pickerList"></div>
+    <p class="note mono" id="pickerDiag" aria-live="polite"></p>
     <div class="row"><button class="btn btn-ghost" id="pickerClose" type="button">Close</button></div>
   </div>
 </div>
@@ -780,6 +781,109 @@
   const TESTNET_PASSPHRASE = "Test SDF Network ; September 2015";
   const wallet = { address: null, network: null, passphrase: null, installed: false, viewOnly: false, connecting: false, provider: null, wc: null };
   const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "");
+  /* wallet-env:start -- pure helpers, unit-tested in agent/test/wallet-picker.test.ts.
+     Varial/Freighter mobile in-app browser (production) injects only a beacon:
+     window.stellar = { provider:"freighter", platform:"mobile", version } plus a
+     FreighterMobile/ UA marker. It carries NO signing methods; dApp interaction
+     still leaves over WalletConnect via the app deep link. A future WebView
+     bridge may add methods/documentToken -- we detect and use those if present. */
+  let extensionProbe = "checking"; // "yes" once freighterApi.isConnected() actually answers
+  function detectWalletEnv(win, nav, probe) {
+    win = win || window; nav = nav || navigator; probe = probe || extensionProbe;
+    const ua = (nav && nav.userAgent) || "";
+    const beacon = (win && typeof win.stellar === "object" && win.stellar) ? win.stellar : null;
+    const beaconProvider = beacon ? String(beacon.provider || "") : "";
+    const inVarialBrowser = /FreighterMobile\//i.test(ua) ||
+      (/^(freighter|varial)$/i.test(beaconProvider) && String(beacon.platform || "").toLowerCase() === "mobile");
+    const providerMethods = Boolean(beacon && (typeof beacon.requestAccess === "function" ||
+      typeof beacon.signTransaction === "function" || typeof beacon.request === "function" ||
+      (beacon.documentToken && beacon.protocolVersion)));
+    return {
+      isMobile: /Android|iPhone|iPad|iPod|Mobile/i.test(ua),
+      inVarialBrowser,
+      beacon: beacon ? { provider: beaconProvider || "?", platform: String(beacon.platform || "?"), version: String(beacon.version || "?") } : null,
+      providerMethods,
+      reactNativeWebView: Boolean(win && win.ReactNativeWebView),
+      freighterApiLib: Boolean(win && win.freighterApi),
+      xbull: Boolean(win && win.xBullSDK),
+      lobstr: Boolean(win && win.lobstrSignerExtensionApi),
+      extensionAnswered: probe,
+    };
+  }
+  function walletDiagText(env) {
+    return "Detected: in-Varial-browser " + (env.inVarialBrowser ? "YES" : "no") +
+      " · window.stellar beacon " + (env.beacon ? env.beacon.provider + "/" + env.beacon.platform + " v" + env.beacon.version : "absent") +
+      " · provider methods " + (env.providerMethods ? "YES" : "no") +
+      " · extension answered " + env.extensionAnswered +
+      " · freighterApi library " + (env.freighterApiLib ? "yes" : "no") + ".";
+  }
+  function wcDeepLinks(uri) {
+    const enc = encodeURIComponent(uri);
+    return [
+      { id: "varial", label: "Approve in Varial ↗", href: "freighterwallet://wc?uri=" + enc },
+      { id: "lobstr", label: "Approve in Lobstr ↗", href: "lobstr://wc?uri=" + enc },
+      { id: "lobstr-alt", label: "Lobstr link not opening? Try the alternate Lobstr link", href: "lobstr://wallet-connect?uri=" + enc, small: true },
+    ];
+  }
+  function buildPickerOptions(env, wcOn) {
+    const wcStatus = wcOn ? "READY" : "NEEDS SETUP";
+    const injected = { id: "varial-injected", name: "Varial Wallet — connect in this browser",
+      desc: "Wallet detected here. One tap: approve in Varial, no QR, no app switch.", status: "DETECTED", off: false };
+    const inApp = { id: "walletconnect-varial", name: "Varial Wallet — connect in this browser",
+      desc: "You are inside Varial. Tap, then approve in Varial's own sheet — no QR code.", status: "IN THIS APP", off: !wcOn };
+    const wc = { id: "walletconnect", name: "📱 Mobile wallet app (WalletConnect)",
+      desc: "Varial, Lobstr and other Stellar apps — tap your app's button to approve. Signs deposits from your phone.",
+      status: wcStatus, off: !wcOn };
+    const varialExt = { id: "varial", name: "Varial Wallet (formerly Freighter)",
+      desc: "Desktop browser extension. The main Stellar wallet.",
+      status: env.extensionAnswered === "yes" ? "DETECTED" : "DESKTOP", off: env.isMobile };
+    const xbull = { id: "xbull", name: "xBull Wallet", desc: "Desktop extension / PWA wallet.",
+      status: env.xbull ? "DETECTED" : "EXTENSION", off: env.isMobile && !env.xbull };
+    const lobstr = { id: "lobstr", name: "Lobstr", desc: "Lobstr signer extension (desktop) or Lobstr app via WalletConnect.",
+      status: env.lobstr ? "DETECTED" : "EXTENSION / APP", off: false };
+    const albedo = { id: "albedo", name: "Albedo", desc: "Web wallet — opens Albedo in a popup to connect and sign. Works without an extension.",
+      status: "WEB", off: false };
+    const viewonly = { id: "viewonly", name: "👀 View-only address",
+      desc: "Paste a testnet G… address. Balance, Friendbot and previews — cannot sign. Not a wallet connection.",
+      status: "NO SIGNING", off: true };
+    if (env.providerMethods || env.extensionAnswered === "yes")
+      return [injected, wc, xbull, lobstr, albedo, viewonly];
+    if (env.inVarialBrowser)
+      return [inApp, albedo, wc, viewonly, lobstr, xbull, varialExt];
+    if (env.isMobile)
+      return [wc, albedo, lobstr, viewonly, varialExt, xbull];
+    return [varialExt, xbull, lobstr, albedo, wc, viewonly];
+  }
+  async function requestInjectedAccess(provider) {
+    const access = await provider.requestAccess();
+    if (!access || access.error || !(access.address || access.publicKey))
+      throw new Error((access && access.error && access.error.message) || "Access declined in Varial Wallet.");
+    let network = "TESTNET", passphrase = null;
+    const readNet = provider.getNetworkDetails || provider.getNetwork;
+    if (typeof readNet === "function") {
+      const net = await readNet.call(provider);
+      if (net && !net.error) { network = net.network || network; passphrase = net.networkPassphrase || null; }
+    }
+    return { address: access.address || access.publicKey, network, passphrase };
+  }
+  async function signWithInjected(provider, xdr, address, passphrase) {
+    const signed = await provider.signTransaction(xdr, { networkPassphrase: passphrase, address });
+    if (typeof signed === "string") return signed;
+    if (signed && signed.error) throw new Error(signed.error.message || "Signing declined in Varial Wallet.");
+    const out = signed && (signed.signedTxXdr || signed.signedXDR);
+    if (!out) throw new Error("Varial Wallet returned no signed transaction.");
+    return out;
+  }
+  /* wallet-env:end */
+  async function probeExtension() {
+    if (!window.freighterApi) { extensionProbe = "no"; return false; }
+    try {
+      const conn = await withTimeout(window.freighterApi.isConnected(), 2500, "Varial Wallet detection");
+      extensionProbe = conn && conn.isConnected ? "yes" : "no";
+    } catch { extensionProbe = "no"; }
+    wallet.installed = extensionProbe === "yes";
+    return wallet.installed;
+  }
   let toastTimer = null;
   function toast(text, kind, ms) {
     const el = $("walletToast");
@@ -911,10 +1015,7 @@
     walletMsg("");
     try {
       if (!window.freighterApi) throw new Error("not-detected");
-      const conn = await withTimeout(window.freighterApi.isConnected(), isMobile ? 800 : 3000, "Varial Wallet detection")
-        .catch((e) => { if (isMobile) return { isConnected: false }; throw e; });
-      wallet.installed = Boolean(conn && conn.isConnected);
-      if (!wallet.installed) throw new Error("not-detected");
+      if (!(await probeExtension())) throw new Error("not-detected");
       toast("Varial Wallet found — approve the connection in the Varial popup…", "", 0);
       const access = await withTimeout(window.freighterApi.requestAccess(), 120000, "Varial Wallet approval");
       if (!access || access.error || !access.address)
@@ -937,8 +1038,12 @@
         $("walletHint").textContent = isMobile
           ? "Varial Wallet signing needs a desktop browser. Use view-only mode below on this phone."
           : "Varial Wallet extension not detected in this browser.";
-        toast(isMobile ? "Use Connect Wallet → Mobile wallet app (WalletConnect), or view-only mode." : "Varial Wallet not detected — try another wallet in the picker.", "err", 9000);
-        showWalletModal();
+        const env = detectWalletEnv();
+        toast(env.inVarialBrowser
+          ? "You are inside Varial — use the top option in the picker to approve in Varial. " + walletDiagText(env)
+          : isMobile ? "Use Connect Wallet → Mobile wallet app (WalletConnect), or view-only mode."
+          : "Varial Wallet not detected — try another wallet in the picker.", "err", 12000);
+        if (env.inVarialBrowser || isMobile) openPicker(); else showWalletModal();
       } else {
         walletMsg("Connect failed: " + esc(e.message), "err");
         toast("Connect failed: " + e.message, "err", 9000);
@@ -1120,29 +1225,23 @@
   }
   function pickerOptions() {
     const wcOn = Boolean(appConfig && appConfig.walletConnect && appConfig.walletConnect.enabled);
-    const opts = [
-      { id: "walletconnect", name: "📱 Mobile wallet app (WalletConnect)", desc: "Varial, Lobstr, xBull and other Stellar apps — scan QR or tap to open the app. Signs deposits from your phone.",
-        status: wcOn ? "READY" : "NEEDS SETUP", off: !wcOn },
-      { id: "varial", name: "Varial Wallet (formerly Freighter)", desc: "Desktop browser extension. The main Stellar wallet.",
-        status: window.freighterApi && !isMobile ? "DETECTED" : "DESKTOP", off: isMobile },
-      { id: "xbull", name: "xBull Wallet", desc: "Desktop extension / PWA wallet.",
-        status: window.xBullSDK ? "DETECTED" : "EXTENSION", off: isMobile && !window.xBullSDK },
-      { id: "lobstr", name: "Lobstr", desc: "Lobstr signer extension (desktop) or Lobstr app via WalletConnect.",
-        status: window.lobstrSignerExtensionApi ? "DETECTED" : "EXTENSION / APP", off: false },
-      { id: "albedo", name: "Albedo", desc: "Web wallet — opens Albedo in a popup to connect and sign. Works without an extension.",
-        status: "WEB", off: false },
-      { id: "viewonly", name: "👀 View-only address", desc: "Paste a testnet G… address. Balance, Friendbot and previews — cannot sign. Not a wallet connection.",
-        status: "NO SIGNING", off: true },
-    ];
-    // Device-appropriate ordering: phones get app signing first, desktops extensions first.
-    return isMobile ? opts : [opts[1], opts[2], opts[3], opts[4], opts[0], opts[5]];
+    return buildPickerOptions(detectWalletEnv(), wcOn);
   }
-  function openPicker() {
-    $("wcQr").innerHTML = "";
+  function renderPickerList() {
     $("pickerList").innerHTML = pickerOptions().map((o) =>
       `<button type="button" class="picker-item" data-wallet="${o.id}"><span>${esc(o.name)}<small>${esc(o.desc)}</small></span><span class="st ${o.off ? "off" : ""}">${esc(o.status)}</span></button>`).join("");
     document.querySelectorAll("[data-wallet]").forEach((el) =>
       el.addEventListener("click", () => chooseWallet(el.dataset.wallet)));
+    $("pickerDiag").textContent = walletDiagText(detectWalletEnv());
+  }
+  function openPicker() {
+    $("wcQr").innerHTML = "";
+    renderPickerList();
+    // Probe for a real injected/extension provider on every device; if one
+    // answers, re-render so it jumps to the top of the picker.
+    probeExtension().then(() => {
+      if (!$("pickerModal").hidden && !$("wcQr").innerHTML) renderPickerList();
+    }).catch(() => {});
     $("pickerModal").hidden = false;
     $("pickerClose").focus();
     if (appConfig && appConfig.walletConnect && appConfig.walletConnect.enabled) {
@@ -1170,8 +1269,10 @@
         toast("View-only mode: paste a testnet G… address. This cannot sign.", "", 7000);
         return;
       }
+      if (id === "varial-injected") { await connectInjected(); return; }
       if (id === "varial") { closePicker(); await connectWallet(); wallet.provider = "Varial Wallet"; return; }
-      if (id === "walletconnect") { await connectWalletConnect(); return; }
+      if (id === "walletconnect-varial") { await connectWalletConnect("varial"); return; }
+      if (id === "walletconnect") { await connectWalletConnect(null); return; }
       if (id === "xbull") { await connectXbull(); return; }
       if (id === "lobstr") { await connectLobstr(); return; }
       if (id === "albedo") { await connectAlbedo(); return; }
@@ -1179,6 +1280,17 @@
       toast("Connect failed: " + e.message, "err", 10000);
       walletMsg("Connect failed: " + esc(e.message), "err");
     }
+  }
+  async function connectInjected() {
+    const env = detectWalletEnv();
+    if (env.providerMethods && window.stellar && typeof window.stellar.requestAccess === "function") {
+      toast("Varial detected in this browser — approve the connection…", "", 0);
+      const got = await withTimeout(requestInjectedAccess(window.stellar), 120000, "Varial Wallet approval");
+      setConnected(got.address, "Varial Wallet (in-app)");
+      wallet.passphrase = got.passphrase || TESTNET_PASSPHRASE; wallet.network = got.network; renderWallet();
+      return;
+    }
+    closePicker(); await connectWallet(); wallet.provider = "Varial Wallet";
   }
   async function connectXbull() {
     if (!window.xBullSDK) throw new Error("xBull extension not detected in this browser. Install xBull, or use WalletConnect / Varial / Albedo.");
@@ -1255,14 +1367,15 @@
     const msg = (e && e.message) || String(e);
     const allow = /403|origin|allowlist|project/i.test(msg)
       ? "<p><strong>Site owner fix:</strong> add https://lossbook-production.up.railway.app to the Reown allowlist for this project, then retry.</p>" : "";
-    wcPanel("<div class='wc-panel wc-err'><h4>📱 WalletConnect could not start</h4><p>" + esc(msg) + "</p>" + allow +
+    wcPanel("<div class='wc-panel wc-err'><h4>📱 WalletConnect could not start</h4><p>" + esc(msg) + "</p>" +
+      "<p class='note mono'>" + esc(walletDiagText(detectWalletEnv())) + "</p>" + allow +
       "<button type='button' class='btn btn-primary' id='wcRetry'>Retry WalletConnect</button>" +
       "<p class='note'>Or pick another wallet below — Albedo works in this browser, view-only needs no wallet.</p></div>");
     const r = $("wcRetry");
     if (r) r.addEventListener("click", () => chooseWallet("walletconnect"));
     toast("WalletConnect failed: " + msg, "err", 12000);
   }
-  async function connectWalletConnect() {
+  async function connectWalletConnect(app) {
     document.querySelectorAll("[data-wallet]").forEach((el) => { el.disabled = true; });
     try {
       // Immediate visible feedback in the modal itself (toast alone can sit behind it).
@@ -1288,14 +1401,22 @@
         requiredNamespaces: { stellar: { chains: ["stellar:testnet"], methods: ["stellar_signXDR"], events: [] } },
       }), 90000, "Creating WalletConnect pairing link");
       if (!uri) throw new Error("WalletConnect returned no pairing link. Tap Retry.");
-      wcPanel("<div class='wc-panel'><h4>📱 Open your wallet app</h4>" +
-        "<p>Tap the button, then approve in <strong>Varial / Lobstr / xBull</strong> on <strong>Testnet</strong>. " +
-        "On a computer, scan the QR with the app instead.</p>" +
-        "<a class='btn btn-primary' id='wcOpenApp' href='" + esc(uri) + "'>Open wallet app ↗</a>" +
-        "<img alt='WalletConnect QR code' src='https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=" +
-        encodeURIComponent(uri) + "' />" +
+      const env = detectWalletEnv();
+      const inApp = app === "varial" || env.inVarialBrowser;
+      const links = wcDeepLinks(uri).filter((l) => !inApp || l.id === "varial");
+      const buttons = links.map((l) => l.small
+        ? "<p class='note'><a href='" + esc(l.href) + "'>" + esc(l.label) + "</a></p>"
+        : "<a class='btn btn-primary' href='" + esc(l.href) + "'>" + esc(l.label) + "</a>").join("");
+      wcPanel("<div class='wc-panel'><h4>" + (inApp ? "✅ Approve in Varial" : "📱 Open your wallet app") + "</h4>" +
+        "<p>" + (inApp
+          ? "You are already inside Varial. Tap the button and approve in Varial's sheet (make sure Varial is on <strong>Testnet</strong>), then come back to this browser tab. No QR code needed."
+          : "Tap your wallet app's button, then approve there on <strong>Testnet</strong>. On a computer, scan the QR with the app instead.") + "</p>" +
+        buttons +
+        (inApp ? "" : "<img alt='WalletConnect QR code' src='https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=" +
+          encodeURIComponent(uri) + "' />") +
         "<input id='wcUri' readonly value='" + esc(uri) + "' aria-label='WalletConnect pairing link' />" +
         "<button type='button' class='btn btn-ghost' id='wcCopy'>Copy pairing link</button>" +
+        "<p class='note'>Button not opening your app? Copy the pairing link, open your wallet app's WalletConnect scanner, and paste it there.</p>" +
         "<div class='spin' aria-hidden='true'></div><p>Waiting for approval in your wallet app…</p></div>");
       const copyBtn = $("wcCopy");
       if (copyBtn) copyBtn.addEventListener("click", async () => {
@@ -1303,7 +1424,7 @@
         try { await navigator.clipboard.writeText(uri); toast("Pairing link copied — paste it in your wallet app's WalletConnect scanner.", "ok", 8000); }
         catch { input.focus(); input.select(); toast("Link selected — copy it and paste into your wallet app.", "", 8000); }
       });
-      toast(isMobile ? "Tap “Open wallet app” and approve in Varial." : "Scan the QR with your wallet app and approve.", "", 0);
+      toast(inApp ? "Tap “Approve in Varial”, approve, then return to this tab." : isMobile ? "Tap your wallet app button and approve there." : "Scan the QR with your wallet app and approve.", "", 0);
       const session = await withTimeout(approval(), 300000, "WalletConnect approval");
       const accounts = (session.namespaces.stellar && session.namespaces.stellar.accounts) || [];
       const address = accounts.length ? accounts[0].split(":").pop() : null;
@@ -1321,7 +1442,7 @@
   async function signWithWallet(xdr) {
     if (wallet.viewOnly) throw new Error("View-only mode cannot sign. Connect a wallet first.");
     if (wallet.provider === "WalletConnect app" && wallet.wc) {
-      toast("Approve the signature in your wallet app…", "", 0);
+      toast("Approve the signature in your wallet app, then return here…", "", 0);
       const res = await withTimeout(wallet.wc.client.request({
         topic: wallet.wc.topic, chainId: "stellar:testnet",
         request: { method: "stellar_signXDR", params: { xdr } },
@@ -1346,7 +1467,13 @@
       if (!res.signed_envelope_xdr) throw new Error("Albedo returned no signed transaction.");
       return res.signed_envelope_xdr;
     }
-    // Default: Varial Wallet (formerly Freighter) desktop extension.
+    if (wallet.provider === "Varial Wallet (in-app)" && window.stellar &&
+        typeof window.stellar.signTransaction === "function") {
+      toast("Approve the signature in Varial…", "", 0);
+      return withTimeout(signWithInjected(window.stellar, xdr, wallet.address, TESTNET_PASSPHRASE),
+        300000, "Varial Wallet signature");
+    }
+    // Default: Varial Wallet (formerly Freighter) extension / injected API.
     if (!window.freighterApi) throw new Error("No signing wallet available. Reconnect via the wallet picker.");
     const signed = await window.freighterApi.signTransaction(xdr, {
       networkPassphrase: TESTNET_PASSPHRASE, address: wallet.address,
@@ -1419,17 +1546,20 @@
   // Detect Varial Wallet (formerly Freighter) on load; auto-show address if already allowed. Never blocks the page.
   (async () => {
     refreshVault();
+    const env = detectWalletEnv();
     const notDetected = () => {
-      $("walletHint").textContent = isMobile
-        ? "On a phone, tap Connect Wallet and pick Mobile wallet app (WalletConnect) to sign with Varial/Lobstr/xBull — or use view-only mode below."
-        : "No desktop extension detected. Tap Connect Wallet for the picker (extensions, Albedo, WalletConnect QR, view-only).";
-      $("walletInstall").hidden = false;
+      $("walletHint").textContent = env.inVarialBrowser
+        ? "You are inside the Varial browser. Tap Connect Wallet — the top option approves in Varial, no QR code."
+        : env.providerMethods
+          ? "Varial Wallet detected in this browser. Tap Connect Wallet — the top option connects here."
+          : isMobile
+            ? "On a phone, tap Connect Wallet and pick Mobile wallet app (WalletConnect) to sign with Varial/Lobstr — or use view-only mode below."
+            : "No desktop extension detected. Tap Connect Wallet for the picker (extensions, Albedo, WalletConnect QR, view-only).";
+      $("walletInstall").hidden = env.inVarialBrowser || env.providerMethods;
     };
-    if (!window.freighterApi || isMobile) { notDetected(); if (!window.freighterApi) return; }
+    if (env.providerMethods) { notDetected(); return; }
+    if (!(await probeExtension())) { notDetected(); return; }
     try {
-      const conn = await withTimeout(window.freighterApi.isConnected(), isMobile ? 800 : 3000, "Varial Wallet detection");
-      wallet.installed = Boolean(conn && conn.isConnected);
-      if (!wallet.installed) { notDetected(); return; }
       $("walletHint").textContent = "Varial Wallet detected. Connect to see your testnet balance and deposit.";
       const allowed = await withTimeout(window.freighterApi.isAllowed(), 3000, "Varial Wallet check");
       if (allowed && allowed.isAllowed && !wallet.address) {
