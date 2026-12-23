@@ -1,6 +1,6 @@
-// Wallet endpoints: Freighter connect support (testnet only).
+// Wallet endpoints: Varial Wallet (formerly Freighter) connect support (testnet only).
 //
-// The browser talks to the Freighter extension via the official
+// The browser talks to the Varial Wallet extension via the official
 // @stellar/freighter-api bundle (served same-origin at /freighter-api.js).
 // Signing always happens inside the user's wallet; this server only
 // (a) reads vault state via Soroban RPC simulation, (b) builds an unsigned
@@ -120,7 +120,7 @@ export async function readVault() {
 
 /**
  * Build an unsigned, simulated+assembled deposit invocation for the
- * connected wallet to sign in Freighter. Source = user address, so the
+ * connected wallet to sign in Varial Wallet. Source = user address, so the
  * wallet signature also satisfies the contract's from.require_auth().
  */
 export async function buildDepositXdr(address: unknown, amount: unknown) {
@@ -131,7 +131,7 @@ export async function buildDepositXdr(address: unknown, amount: unknown) {
     account = await server.getAccount(from);
   } catch {
     throw new WalletError(
-      "Account not found on Stellar testnet. Fund it first (Freighter testnet faucet / Friendbot), then retry.",
+      "Account not found on Stellar testnet. Fund it first (Varial Wallet testnet faucet / Friendbot), then retry.",
       404,
     );
   }
@@ -178,7 +178,7 @@ export async function submitSignedXdr(signedXdr: unknown) {
     throw new WalletError("Could not parse signed XDR for Stellar testnet.");
   }
   if (tx.signatures.length === 0) {
-    throw new WalletError("Transaction is not signed. Approve it in Freighter first.");
+    throw new WalletError("Transaction is not signed. Approve it in Varial Wallet first.");
   }
   const sent = await server.sendTransaction(tx);
   if (sent.status === "ERROR") {

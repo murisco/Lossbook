@@ -67,7 +67,7 @@ const server = createServer(async (req, res) => {
       sendJson(res, 200, record);
       return;
     }
-    // --- Wallet (Freighter, testnet only) ---
+    // --- Wallet (Varial Wallet, formerly Freighter; testnet only) ---
     if (url.pathname === "/freighter-api.js") {
       // Official @stellar/freighter-api bundle, served same-origin so the
       // page needs no external assets. Exposes window.freighterApi.

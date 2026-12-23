@@ -293,12 +293,12 @@
       <h1>Books your crypto losses for tax. <span class="grad">You keep the coin.</span></h1>
       <p class="lede">Sign <strong>one capped permission</strong> into a Soroban vault. Every <strong>30 minutes</strong> the LossBook agent checks your FIFO purchase lots against today’s price — and when a loss is worth booking, it swaps out and straight back, records the loss, and publishes the proof. Built for Nigeria’s 2026 FIFO rules, where losses only offset digital-asset gains.</p>
       <div class="ctas">
-        <button class="btn btn-primary" id="connectBtnHero" type="button">Connect Freighter Wallet</button>
+        <button class="btn btn-primary" id="connectBtnHero" type="button">Connect Varial Wallet</button>
         <button class="btn btn-ghost" id="run" type="button">▶&nbsp; Try demo run</button>
         <a class="btn btn-ghost" href="https://stellar.expert/explorer/testnet/contract/CBUURFXOXQDRN5TMCSCYN3RY53DDBGQXXB6MOGSQXSEWXQCKAFPJCFOF" target="_blank" rel="noreferrer">View contract ↗</a>
         <a class="btn btn-ghost" href="https://github.com/murisco/Lossbook" target="_blank" rel="noreferrer">GitHub ↗</a>
       </div>
-      <p class="hero-note">Connect Freighter on <strong>testnet</strong> to deposit test XLM into the vault — signing stays in your wallet. Demo book uses a disclosed demo XLM price (shown in the portfolio panel); live Soroswap testnet swaps are capped at 10 XLM per harvest (mode shown per run below). <span id="status" role="status" aria-live="polite"></span></p>
+      <p class="hero-note">Connect <strong>Varial Wallet (formerly Freighter)</strong> on <strong>testnet</strong> to deposit test XLM into the vault — signing stays in your wallet. Demo book uses a disclosed demo XLM price (shown in the portfolio panel); live Soroswap testnet swaps are capped at 10 XLM per harvest (mode shown per run below). <span id="status" role="status" aria-live="polite"></span></p>
     </div>
 
     <aside class="vault" aria-label="Vault summary">
@@ -328,16 +328,16 @@
       <p>For judges and curious holders: connect a wallet and test the whole loop yourself. Testnet only — no real money, and signing never leaves your wallet.</p></div>
     </div>
     <div class="guide-grid">
-      <div class="guide-step"><div class="n">1</div><h3>Install Freighter, switch to Testnet</h3>
-        <p>Install the <a href="https://www.freighter.app/" target="_blank" rel="noreferrer">Freighter wallet ↗</a>, create a wallet, then open Freighter → <strong>Settings → Network → Testnet</strong>. LossBook refuses mainnet. <strong>On a phone?</strong> Extensions don’t run in phone browsers — use the view-only address mode in the wallet panel, or open this page on a computer to sign deposits.</p></div>
+      <div class="guide-step"><div class="n">1</div><h3>Install Varial Wallet (formerly Freighter), switch to Testnet</h3>
+        <p>Freighter is now <strong>Varial Wallet</strong> — same wallet, new name. On a <strong>computer</strong>, install the <a href="https://www.freighter.app/" target="_blank" rel="noreferrer">Varial Wallet extension ↗</a>, create a wallet, then open Varial → <strong>Settings → Network → Testnet</strong>. LossBook refuses mainnet. <strong>On a phone?</strong> Install the <strong>Varial Wallet app</strong>, create a wallet, switch it to <strong>Testnet</strong>, copy your <span class="mono">G…</span> address, and paste it into the view-only mode in the wallet panel below — extensions don’t run in phone browsers, so deposit signing needs the desktop extension (WalletConnect mobile signing is not wired yet).</p></div>
       <div class="guide-step"><div class="n">2</div><h3>Connect your wallet</h3>
-        <p>Tap <a href="#wallet"><strong>Connect Wallet</strong></a> below and approve in Freighter. You should see your address with a green <strong>TESTNET</strong> badge next to the live vault balance.</p></div>
+        <p>Tap <a href="#wallet"><strong>Connect Wallet</strong></a> below and approve in Varial Wallet. You should see your address with a green <strong>TESTNET</strong> badge next to the live vault balance.</p></div>
       <div class="guide-step"><div class="n">3</div><h3>Fund free test XLM</h3>
         <p>Tap <strong>“Fund with test XLM (Friendbot)”</strong> in the wallet panel. Friendbot sends free testnet XLM to your address — your balance refreshes automatically.</p></div>
       <div class="guide-step"><div class="n">4</div><h3>Add a purchase lot</h3>
         <p>In “Add a purchase lot”, enter e.g. <strong>100 XLM bought at $0.42</strong>. LossBook previews your unrealised loss at the disclosed demo price and whether the agent would <strong>HARVEST</strong> or SKIP.</p></div>
       <div class="guide-step"><div class="n">5</div><h3>Deposit a small amount</h3>
-        <p>Deposit e.g. <strong>1–10 test XLM</strong> and sign in Freighter. You get a transaction hash with a Stellar Expert link, and the vault balance updates live.</p></div>
+        <p>Deposit e.g. <strong>1–10 test XLM</strong> and sign in Varial Wallet. You get a transaction hash with a Stellar Expert link, and the vault balance updates live.</p></div>
       <div class="guide-step"><div class="n">6</div><h3>Check the proof</h3>
         <p>Scroll to the <a href="#runs">agent run log</a> and <a href="#onchain">on-chain proof</a>: <span class="mono">live-testnet</span> sell + rebuy hashes, the vault contract, and the tax-ready CSV in the repo.</p></div>
     </div>
@@ -348,18 +348,18 @@
   <section id="wallet" aria-label="Connect wallet">
     <div class="sec-head">
       <div><h2>Your wallet, your keys</h2>
-      <p>Connect Freighter on <strong>Stellar testnet</strong>, see your balance next to the live vault, add a purchase lot, and deposit test XLM with a signature that never leaves your wallet.</p></div>
+      <p>Connect <strong>Varial Wallet (formerly Freighter)</strong> on <strong>Stellar testnet</strong>, see your balance next to the live vault, add a purchase lot, and deposit test XLM with a signature that never leaves your wallet.</p></div>
     </div>
     <div class="wallet-grid">
       <div class="card wallet-card">
-        <h3>Freighter wallet</h3>
-        <p class="sub2" id="walletHint">Connect Freighter on a desktop browser, or use a view-only testnet address below — that works on phones too.</p>
+        <h3>Varial Wallet <span class="sub2">(formerly Freighter)</span></h3>
+        <p class="sub2" id="walletHint">Connect Varial Wallet (formerly Freighter) on a desktop browser, or use a view-only testnet address below — that works on phones too.</p>
         <div id="walletDisconnected">
-          <button class="btn btn-primary" id="connectBtnPanel" type="button">Connect Freighter Wallet</button>
-          <p class="wallet-msg" id="walletInstall" hidden>No Freighter found in this browser. <a href="https://www.freighter.app/" target="_blank" rel="noreferrer">Install Freighter ↗</a>, create a wallet, switch it to <strong>Testnet</strong>, fund it with test XLM, then refresh this page. On a phone? Freighter is a desktop extension — use view-only mode below, or open this page on a computer.</p>
+          <button class="btn btn-primary" id="connectBtnPanel" type="button">Connect Varial Wallet</button>
+          <p class="wallet-msg" id="walletInstall" hidden>No Varial Wallet (formerly Freighter) found in this browser. <a href="https://www.freighter.app/" target="_blank" rel="noreferrer">Install Varial Wallet ↗</a>, create a wallet, switch it to <strong>Testnet</strong>, fund it with test XLM, then refresh this page. On a phone? Install the Varial Wallet app, switch to Testnet, copy your <span class="mono">G…</span> address and paste it into view-only mode below — deposit signing needs the desktop extension.</p>
           <div class="viewonly">
             <h4>📱 On a phone? Use testnet address (view-only)</h4>
-            <p>Paste any Stellar testnet address (starts with <span class="mono">G</span>) to see its balance, fund it with Friendbot and preview lots. No signing — deposits need the Freighter desktop extension.</p>
+            <p>Paste any Stellar testnet address (starts with <span class="mono">G</span>) to see its balance, fund it with Friendbot and preview lots. No signing — deposits need the Varial Wallet desktop extension.</p>
             <form id="viewOnlyForm" class="row">
               <input id="viewOnlyAddr" type="text" inputmode="text" autocomplete="off" spellcheck="false" placeholder="G… testnet address" aria-label="Stellar testnet address" />
               <button class="btn btn-ghost" type="submit">View address</button>
@@ -382,15 +382,15 @@
             <button class="btn btn-ghost" id="friendbotBtn" type="button">Fund with test XLM (Friendbot)</button>
             <p class="note">New testnet wallet with 0 XLM? Friendbot sends free test XLM — no real money involved.</p>
           </div>
-          <div class="warn" id="wrongNet" hidden>⚠️ Your Freighter is not on Testnet. Open Freighter → network selector → choose <strong>Testnet</strong>, then reconnect. LossBook never touches mainnet.</div>
+          <div class="warn" id="wrongNet" hidden>⚠️ Your Varial Wallet is not on Testnet. Open Varial → network selector → choose <strong>Testnet</strong>, then reconnect. LossBook never touches mainnet.</div>
           <form id="depositForm">
             <div class="field">
               <label for="depositAmount">Deposit test XLM into the vault</label>
               <input id="depositAmount" type="number" inputmode="decimal" min="0.0000001" max="1000" step="any" placeholder="e.g. 10" required />
             </div>
-            <button class="btn btn-primary" id="depositBtn" type="submit" style="width:100%;justify-content:center">Deposit via Freighter</button>
+            <button class="btn btn-primary" id="depositBtn" type="submit" style="width:100%;justify-content:center">Deposit via Varial Wallet</button>
           </form>
-          <div class="warn" id="viewOnlyNote" hidden>👀 <strong>View-only mode.</strong> You can check the balance, fund this address with Friendbot and preview purchase lots. Depositing needs a signature from the <strong>Freighter desktop extension</strong> (Chrome/Firefox on a computer) — a phone browser cannot sign here yet.</div>
+          <div class="warn" id="viewOnlyNote" hidden>👀 <strong>View-only mode.</strong> You can check the balance, fund this address with Friendbot and preview purchase lots. Depositing needs a signature from the <strong>Varial Wallet desktop extension</strong> (Chrome/Firefox on a computer) — a phone browser cannot sign here yet (WalletConnect mobile signing is not wired yet).</div>
           <p class="note">Honest demo note: this is a shared hackathon vault on testnet. Deposits are real testnet transactions, but withdraw is owner-only by contract design — deposit small test amounts only, never real funds.</p>
         </div>
         <p class="wallet-msg" id="walletMsg" role="status" aria-live="polite"></p>
@@ -536,10 +536,10 @@
 <div class="toast" id="walletToast" role="status" aria-live="polite" hidden></div>
 <div class="modal-backdrop" id="walletModal" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="walletModalTitle">
-    <h3 id="walletModalTitle">Freighter not detected</h3>
+    <h3 id="walletModalTitle">Varial Wallet not detected</h3>
     <div id="walletModalBody"></div>
     <div class="row">
-      <a class="btn btn-primary" href="https://www.freighter.app/" target="_blank" rel="noreferrer">Install Freighter ↗</a>
+      <a class="btn btn-primary" href="https://www.freighter.app/" target="_blank" rel="noreferrer">Install Varial Wallet ↗</a>
       <button class="btn btn-ghost" id="walletModalViewOnly" type="button">Use view-only address</button>
       <button class="btn btn-ghost" id="walletModalClose" type="button">Close</button>
     </div>
@@ -630,7 +630,7 @@
   load().catch(() => { $("status").textContent = "Could not load live state — refresh to retry."; });
   setInterval(() => load().catch(() => {}), 60000);
 
-  // ---------- Freighter wallet (testnet only) ----------
+  // ---------- Varial Wallet (formerly Freighter; testnet only) ----------
   const TESTNET_PASSPHRASE = "Test SDF Network ; September 2015";
   const wallet = { address: null, network: null, passphrase: null, installed: false, viewOnly: false, connecting: false };
   const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "");
@@ -643,18 +643,19 @@
   }
   function withTimeout(promise, ms, label) {
     return Promise.race([promise, new Promise((_, rej) =>
-      setTimeout(() => rej(new Error(label + " timed out — Freighter did not respond.")), ms))]);
+      setTimeout(() => rej(new Error(label + " timed out — Varial Wallet did not respond.")), ms))]);
   }
   function showWalletModal() {
     $("walletModalBody").innerHTML = isMobile
-      ? "<p><strong>Freighter is a desktop browser extension</strong> — it cannot run inside a phone browser, so there is nothing to connect to here.</p>" +
+      ? "<p><strong>Varial Wallet (formerly Freighter) connects here via its desktop browser extension</strong> — extensions cannot run inside a phone browser, so there is nothing to connect to here.</p>" +
         "<p>You can still test most of LossBook on this phone:</p><ol>" +
-        "<li>Tap <strong>Use view-only address</strong> and paste a testnet address (starts with G)</li>" +
+        "<li>Install the <strong>Varial Wallet app</strong>, create a wallet, switch it to <strong>Testnet</strong>, and copy your G… address</li>" +
+        "<li>Tap <strong>Use view-only address</strong> below and paste that address</li>" +
         "<li>Fund it free with the Friendbot button, add a purchase lot, preview the harvest</li>" +
-        "<li>To sign a deposit, open this page on a <strong>computer</strong> in Chrome/Firefox with Freighter installed and set to Testnet</li></ol>"
-      : "<p>No Freighter extension answered in this browser.</p><ol>" +
-        "<li>Install Freighter from <strong>freighter.app</strong> (Chrome/Firefox/Brave)</li>" +
-        "<li>Create a wallet, then Freighter → Settings → Network → <strong>Testnet</strong></li>" +
+        "<li>To sign a deposit, open this page on a <strong>computer</strong> in Chrome/Firefox with the Varial Wallet extension installed and set to Testnet (WalletConnect mobile signing is not wired yet)</li></ol>"
+      : "<p>No Varial Wallet (formerly Freighter) extension answered in this browser.</p><ol>" +
+        "<li>Install Varial Wallet from <strong>freighter.app</strong> (Chrome/Firefox/Brave)</li>" +
+        "<li>Create a wallet, then Varial → Settings → Network → <strong>Testnet</strong></li>" +
         "<li>Refresh this page and tap Connect Wallet again</li></ol>" +
         "<p>Just looking? Use view-only mode with any testnet address — no extension needed.</p>";
     $("walletModal").hidden = false;
@@ -684,8 +685,8 @@
     }
     const label = wallet.address ? shortAddr(wallet.address) : "Connect Wallet";
     $("connectBtn").textContent = label;
-    $("connectBtnHero").textContent = wallet.address ? "Wallet: " + shortAddr(wallet.address) : "Connect Freighter Wallet";
-    $("connectBtnPanel").textContent = "Connect Freighter Wallet";
+    $("connectBtnHero").textContent = wallet.address ? "Wallet: " + shortAddr(wallet.address) : "Connect Varial Wallet";
+    $("connectBtnPanel").textContent = "Connect Varial Wallet";
   }
   function setConnecting(on) {
     wallet.connecting = on;
@@ -724,13 +725,13 @@
     $("wrongNet").hidden = onTestnet || wallet.viewOnly;
     $("viewOnlyNote").hidden = !wallet.viewOnly;
     $("depositBtn").disabled = !onTestnet || wallet.viewOnly;
-    $("depositBtn").textContent = wallet.viewOnly ? "Deposit needs Freighter desktop" : "Deposit via Freighter";
+    $("depositBtn").textContent = wallet.viewOnly ? "Deposit needs Varial desktop" : "Deposit via Varial Wallet";
     $("friendbotBtn").disabled = !onTestnet;
     $("walletExplorer").href = "https://stellar.expert/explorer/testnet/account/" + wallet.address;
     $("walletHint").textContent = wallet.viewOnly
-      ? "View-only testnet address. Balance and Friendbot work here; signing a deposit needs Freighter on a computer."
+      ? "View-only testnet address. Balance and Friendbot work here; signing a deposit needs Varial Wallet on a computer."
       : onTestnet
-        ? "Connected. Signing stays inside Freighter — LossBook never sees your keys."
+        ? "Connected. Signing stays inside Varial Wallet — LossBook never sees your keys."
         : "Connected, but on the wrong network for this demo.";
     fetchWalletBalance(wallet.address);
     refreshVault();
@@ -738,20 +739,20 @@
   async function connectWallet() {
     if (wallet.connecting) return;
     setConnecting(true);               // visible feedback in the same frame as the click
-    toast(isMobile ? "Checking for Freighter…" : "Checking for the Freighter extension…", "", 0);
+    toast(isMobile ? "Checking for Varial Wallet…" : "Checking for the Varial Wallet extension…", "", 0);
     walletMsg("");
     try {
       if (!window.freighterApi) throw new Error("not-detected");
-      const conn = await withTimeout(window.freighterApi.isConnected(), isMobile ? 800 : 3000, "Freighter detection")
+      const conn = await withTimeout(window.freighterApi.isConnected(), isMobile ? 800 : 3000, "Varial Wallet detection")
         .catch((e) => { if (isMobile) return { isConnected: false }; throw e; });
       wallet.installed = Boolean(conn && conn.isConnected);
       if (!wallet.installed) throw new Error("not-detected");
-      toast("Freighter found — approve the connection in the Freighter popup…", "", 0);
-      const access = await withTimeout(window.freighterApi.requestAccess(), 120000, "Freighter approval");
+      toast("Varial Wallet found — approve the connection in the Varial popup…", "", 0);
+      const access = await withTimeout(window.freighterApi.requestAccess(), 120000, "Varial Wallet approval");
       if (!access || access.error || !access.address)
-        throw new Error((access && access.error && access.error.message) || "Access declined in Freighter.");
-      const net = await withTimeout(window.freighterApi.getNetwork(), 5000, "Reading Freighter network");
-      if (!net || net.error) throw new Error((net && net.error && net.error.message) || "Could not read Freighter network.");
+        throw new Error((access && access.error && access.error.message) || "Access declined in Varial Wallet.");
+      const net = await withTimeout(window.freighterApi.getNetwork(), 5000, "Reading Varial Wallet network");
+      if (!net || net.error) throw new Error((net && net.error && net.error.message) || "Could not read Varial Wallet network.");
       wallet.address = access.address; wallet.network = net.network;
       wallet.passphrase = net.networkPassphrase; wallet.viewOnly = false;
       renderWallet();
@@ -760,15 +761,15 @@
         walletMsg("Connected on Stellar testnet. You can deposit test XLM below.", "ok");
         toast("✅ Connected on Stellar testnet.", "ok");
       } else {
-        toast("Connected, but Freighter is not on Testnet — switch network in Freighter.", "err", 9000);
+        toast("Connected, but Varial Wallet is not on Testnet — switch network in Varial.", "err", 9000);
       }
     } catch (e) {
       if (e.message === "not-detected") {
         $("walletInstall").hidden = false;
         $("walletHint").textContent = isMobile
-          ? "Freighter needs a desktop browser. Use view-only mode below on this phone."
-          : "Freighter extension not detected in this browser.";
-        toast(isMobile ? "Freighter needs a desktop browser — view-only mode works on this phone." : "Freighter not detected in this browser.", "err", 9000);
+          ? "Varial Wallet signing needs a desktop browser. Use view-only mode below on this phone."
+          : "Varial Wallet extension not detected in this browser.";
+        toast(isMobile ? "Varial Wallet signing needs a desktop browser — view-only mode works on this phone." : "Varial Wallet not detected in this browser.", "err", 9000);
         showWalletModal();
       } else {
         walletMsg("Connect failed: " + esc(e.message), "err");
@@ -780,7 +781,7 @@
   function disconnectWallet() {
     // Freighter API v6 has no programmatic disconnect; reset local UI state.
     wallet.address = null; wallet.network = null; wallet.passphrase = null; wallet.viewOnly = false;
-    $("walletHint").textContent = "Disconnected here. To fully revoke, remove this site in Freighter settings.";
+    $("walletHint").textContent = "Disconnected here. To fully revoke, remove this site in Varial Wallet settings.";
     walletMsg("");
     renderWallet();
   }
@@ -800,7 +801,7 @@
     wallet.address = addr; wallet.network = "TESTNET";
     wallet.passphrase = TESTNET_PASSPHRASE; wallet.viewOnly = true;
     renderWallet();
-    walletMsg("👀 View-only mode for " + esc(shortAddr(addr)) + ". Fund it with Friendbot or preview a purchase lot — deposits need Freighter on a computer.", "ok");
+    walletMsg("👀 View-only mode for " + esc(shortAddr(addr)) + ". Fund it with Friendbot or preview a purchase lot — deposits need Varial Wallet on a computer.", "ok");
     toast("👀 View-only testnet address loaded.", "ok");
   });
   $("copyAddr").addEventListener("click", async () => {
@@ -812,8 +813,8 @@
     const btn = $("friendbotBtn");
     btn.disabled = true;
     try {
-      if (!wallet.address) throw new Error("Connect Freighter first.");
-      if (!wallet.viewOnly && wallet.passphrase !== TESTNET_PASSPHRASE) throw new Error("Switch Freighter to Testnet first.");
+      if (!wallet.address) throw new Error("Connect Varial Wallet first.");
+      if (!wallet.viewOnly && wallet.passphrase !== TESTNET_PASSPHRASE) throw new Error("Switch Varial Wallet to Testnet first.");
       walletMsg("Asking Friendbot for free test XLM…");
       const res = await fetch("/api/friendbot", {
         method: "POST", headers: { "content-type": "application/json" },
@@ -836,9 +837,9 @@
     const amount = $("depositAmount").value;
     btn.disabled = true;
     try {
-      if (!wallet.address) throw new Error("Connect Freighter first.");
-      if (wallet.viewOnly) throw new Error("View-only mode cannot sign. Open this page on a computer with the Freighter extension to deposit.");
-      if (wallet.passphrase !== TESTNET_PASSPHRASE) throw new Error("Switch Freighter to Testnet first.");
+      if (!wallet.address) throw new Error("Connect Varial Wallet first.");
+      if (wallet.viewOnly) throw new Error("View-only mode cannot sign. Open this page on a computer with the Varial Wallet extension to deposit.");
+      if (wallet.passphrase !== TESTNET_PASSPHRASE) throw new Error("Switch Varial Wallet to Testnet first.");
       walletMsg("Building deposit transaction…");
       const buildRes = await fetch("/api/deposit/build", {
         method: "POST", headers: { "content-type": "application/json" },
@@ -846,11 +847,11 @@
       });
       const build = await buildRes.json();
       if (!buildRes.ok) throw new Error(build.error || "Could not build deposit.");
-      walletMsg("Approve the deposit in Freighter…");
+      walletMsg("Approve the deposit in Varial Wallet…");
       const signed = await window.freighterApi.signTransaction(build.xdr, {
         networkPassphrase: TESTNET_PASSPHRASE, address: wallet.address,
       });
-      if (signed.error) throw new Error(signed.error.message || "Signing declined in Freighter.");
+      if (signed.error) throw new Error(signed.error.message || "Signing declined in Varial Wallet.");
       walletMsg("Submitting to Stellar testnet…");
       const subRes = await fetch("/api/deposit/submit", {
         method: "POST", headers: { "content-type": "application/json" },
@@ -893,25 +894,25 @@
     if (saved) { $("lotAmount").value = saved.amount; $("lotCost").value = saved.cost; $("lotDate").value = saved.date; previewLot(saved.amount, saved.cost, saved.date); }
   } catch {}
 
-  // Detect Freighter on load; auto-show address if already allowed. Never blocks the page.
+  // Detect Varial Wallet (formerly Freighter) on load; auto-show address if already allowed. Never blocks the page.
   (async () => {
     refreshVault();
     const notDetected = () => {
       $("walletHint").textContent = isMobile
-        ? "On a phone, Freighter cannot connect here — use view-only mode below, or open this page on a computer."
-        : "Freighter extension not detected. Install it, or use view-only mode below.";
+        ? "On a phone, Varial Wallet cannot connect in this browser — install the Varial app, copy your G… testnet address, and use view-only mode below, or open this page on a computer to sign."
+        : "Varial Wallet extension not detected. Install it, or use view-only mode below.";
       $("walletInstall").hidden = false;
     };
     if (!window.freighterApi || isMobile) { notDetected(); if (!window.freighterApi) return; }
     try {
-      const conn = await withTimeout(window.freighterApi.isConnected(), isMobile ? 800 : 3000, "Freighter detection");
+      const conn = await withTimeout(window.freighterApi.isConnected(), isMobile ? 800 : 3000, "Varial Wallet detection");
       wallet.installed = Boolean(conn && conn.isConnected);
       if (!wallet.installed) { notDetected(); return; }
-      $("walletHint").textContent = "Freighter detected. Connect to see your testnet balance and deposit.";
-      const allowed = await withTimeout(window.freighterApi.isAllowed(), 3000, "Freighter check");
+      $("walletHint").textContent = "Varial Wallet detected. Connect to see your testnet balance and deposit.";
+      const allowed = await withTimeout(window.freighterApi.isAllowed(), 3000, "Varial Wallet check");
       if (allowed && allowed.isAllowed && !wallet.address) {
-        const addr = await withTimeout(window.freighterApi.getAddress(), 3000, "Freighter address");
-        const net = await withTimeout(window.freighterApi.getNetwork(), 3000, "Freighter network");
+        const addr = await withTimeout(window.freighterApi.getAddress(), 3000, "Varial Wallet address");
+        const net = await withTimeout(window.freighterApi.getNetwork(), 3000, "Varial Wallet network");
         if (addr && addr.address && !addr.error) {
           wallet.address = addr.address; wallet.network = net.network; wallet.passphrase = net.networkPassphrase;
           renderWallet();

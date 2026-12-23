@@ -48,11 +48,11 @@ The demo generates a throwaway Stellar **testnet** account, funds it with Friend
 
 Live site: https://lossbook-production.up.railway.app — testnet only, no real money.
 
-1. **Install Freighter, switch to Testnet.** Install the [Freighter wallet](https://www.freighter.app/), create a wallet, then Freighter → Settings → Network → **Testnet**. LossBook refuses mainnet.
-2. **Connect.** On the live site tap **Connect Wallet** and approve in Freighter. You should see your address with a green **TESTNET** badge next to the live vault balance. Signing never leaves your wallet.
+1. **Install Varial Wallet (formerly Freighter), switch to Testnet.** Freighter is now **Varial Wallet** — same wallet, new name. On a computer, install the [Varial Wallet extension](https://www.freighter.app/), create a wallet, then Varial → Settings → Network → **Testnet**. LossBook refuses mainnet. **On a phone:** install the Varial Wallet app, create a wallet, switch it to **Testnet**, copy your `G…` address, and paste it into the site's view-only mode (step 2 note below).
+2. **Connect.** On the live site (desktop browser) tap **Connect Wallet** and approve in Varial Wallet. You should see your address with a green **TESTNET** badge next to the live vault balance. Signing never leaves your wallet.
 3. **Fund free test XLM.** Tap **"Fund with test XLM (Friendbot)"** in the wallet panel. Friendbot sends free testnet XLM to your address and your balance refreshes (already-funded accounts are detected and not re-funded).
 4. **Add a purchase lot.** Enter e.g. **100 XLM bought at $0.42** in "Add a purchase lot". LossBook previews your unrealised loss at the disclosed demo price and whether the agent would HARVEST or SKIP.
-5. **Deposit a small amount.** Deposit e.g. **1–10 test XLM**, sign in Freighter, and you get a transaction hash with a Stellar Expert link; the vault balance updates live.
+5. **Deposit a small amount.** Deposit e.g. **1–10 test XLM**, sign in Varial Wallet, and you get a transaction hash with a Stellar Expert link; the vault balance updates live.
 6. **Check the proof.** The agent run log shows `live-testnet` sell + rebuy hashes, the on-chain section links the vault contract, and booked losses export to the tax-ready CSV (`data/tax-export.csv`).
 
 Honest notes: shared demo vault on Stellar testnet — deposits are real testnet transactions but withdraw is owner-only by contract design, so deposit small test amounts only, never real funds. The book uses a disclosed demo XLM price; live Soroswap testnet swaps are capped at 10 XLM per harvest. Estimates only — not tax advice.
@@ -67,7 +67,7 @@ Honest notes: shared demo vault on Stellar testnet — deposits are real testnet
 - ✅ 30-minute agent scheduler with missed-run detection, price-source fallback (demo → CoinGecko → Soroswap, fail-closed) and an idempotency guard so the same lots are never harvested twice
 - ✅ Live Soroswap testnet round-trip verified (see proof table); unattended live swaps on Railway enabled by owner 2026-12-23 with hard caps (10 XLM/harvest, 4 live harvests/day, 5 XLM agent reserve, kill switch `LOSSBOOK_LIVE_SWAP`, fail-closed SKIP if key/secret missing); run log shows capped swap amount vs lot amount with sell/rebuy hash links
 - ✅ Vault deployed to Stellar testnet ([`CBUURFXOXQDRN5TMCSCYN3RY53DDBGQXXB6MOGSQXSEWXQCKAFPJCFOF`](https://stellar.expert/explorer/testnet/contract/CBUURFXOXQDRN5TMCSCYN3RY53DDBGQXXB6MOGSQXSEWXQCKAFPJCFOF)): initialized with capped policy, 100 XLM deposited, agent harvest receipt #0 recorded and verified on-chain (`scripts/deploy-testnet.mjs`, `data/deployment-testnet.json`)
-- ✅ Freighter wallet connect (testnet): connect/disconnect states, wrong-network guard, wallet + live vault balances, purchase-lot loss preview, and deposit flow — server builds the unsigned Soroban deposit XDR, Freighter signs, server submits and returns the tx hash. Signing never leaves the wallet; shared demo vault, withdraw is owner-only, deposit small test amounts only
+- ✅ Varial Wallet (formerly Freighter) connect (testnet): connect/disconnect states, wrong-network guard, wallet + live vault balances, purchase-lot loss preview, and deposit flow — server builds the unsigned Soroban deposit XDR, Varial signs, server submits and returns the tx hash. Signing never leaves the wallet; shared demo vault, withdraw is owner-only, deposit small test amounts only
 - ✅ Dashboard reads live vault state (`/api/vault`: balance, policy caps, harvest count from Soroban testnet)
 - 🚧 Mainnet: not enabled. No real funds.
 
@@ -87,4 +87,4 @@ The product pattern — capped permission, autonomous periodic checks, public pr
 MIT
 
 
-> **On a phone?** Freighter is a desktop extension and cannot connect inside a phone browser. Tapping Connect Wallet explains this and offers **view-only mode**: paste any testnet `G…` address to see its balance, fund it with Friendbot and preview purchase lots. Signing a deposit needs Freighter in desktop Chrome/Firefox. Mobile signing via WalletConnect + Freighter mobile app is possible but needs a WalletConnect/Reown project ID (not yet configured).
+> **On a phone?** Install the **Varial Wallet app** (formerly Freighter), create a wallet, switch it to **Testnet**, copy your `G…` address, then paste it into the site's **view-only mode** to see its balance, fund it with Friendbot and preview purchase lots. Extensions cannot connect inside a phone browser, so signing a deposit needs the Varial Wallet extension in desktop Chrome/Firefox. Mobile signing via WalletConnect + the Varial mobile app is possible but needs a WalletConnect/Reown project ID (not yet wired).
