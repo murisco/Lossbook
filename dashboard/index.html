@@ -251,13 +251,28 @@
   .friendbot-row .btn{width:100%;justify-content:center}
   .friendbot-row .note{margin-top:8px}
   [hidden]{display:none!important}
-  .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:90;max-width:min(92vw,560px);
+  .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:200;max-width:min(92vw,560px);
     background:#0d1d33;border:1px solid var(--line2);border-radius:14px;padding:14px 18px;font-size:14.5px;
     line-height:1.55;color:var(--text);box-shadow:0 18px 50px rgba(0,0,0,.55);text-align:center}
   .toast.err{border-color:rgba(255,120,120,.55)} .toast.ok{border-color:rgba(46,230,168,.55)}
   .modal-backdrop{position:fixed;inset:0;z-index:95;background:rgba(3,8,16,.72);display:grid;place-items:center;padding:18px}
-  .modal{max-width:520px;width:100%;background:linear-gradient(160deg,#12263f,#0a182b);border:1px solid var(--line2);
+  .modal{max-width:520px;width:100%;max-height:92dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;
+    background:linear-gradient(160deg,#12263f,#0a182b);border:1px solid var(--line2);
     border-radius:20px;padding:26px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+  .wc-panel{border:1px solid rgba(46,230,168,.45);background:rgba(46,230,168,.07);border-radius:16px;
+    padding:18px;margin:0 0 16px;text-align:center}
+  .wc-panel .spin{width:34px;height:34px;margin:4px auto 12px;border-radius:50%;
+    border:4px solid rgba(148,197,255,.25);border-top-color:var(--teal);animation:wcspin .8s linear infinite}
+  @keyframes wcspin{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){.wc-panel .spin{animation:none}}
+  .wc-panel h4{margin:0 0 8px;font-size:17px}
+  .wc-panel p{color:var(--muted);font-size:14px;line-height:1.6;margin:0 0 12px}
+  .wc-panel .btn{display:flex;justify-content:center;width:100%;margin:0 0 10px;text-decoration:none}
+  .wc-panel input{width:100%;background:rgba(5,11,20,.65);border:1px solid var(--line2);border-radius:10px;
+    color:var(--muted);padding:10px 12px;font-size:12px;font-family:ui-monospace,monospace;margin:0 0 10px}
+  .wc-panel img{max-width:240px;width:70%;height:auto;background:#fff;border-radius:12px;padding:8px;margin:6px auto 12px;display:block}
+  .wc-err{border-color:rgba(255,120,120,.55);background:rgba(255,120,120,.07)}
+  .picker-item:disabled{opacity:.55;cursor:wait}
   .modal h3{margin:0 0 10px;font-size:21px} .modal p{color:var(--muted);font-size:14.5px;line-height:1.65;margin:0 0 12px}
   .modal ol{color:var(--muted);font-size:14.5px;line-height:1.7;margin:0 0 16px;padding-left:20px}
   .modal .row{display:flex;gap:10px;flex-wrap:wrap} .modal .row .btn{flex:1;justify-content:center;text-align:center}
@@ -628,8 +643,8 @@
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pickerTitle">
     <h3 id="pickerTitle">Connect a Stellar wallet</h3>
     <p>Testnet only. Signing always stays in your wallet — LossBook never sees your keys.</p>
+    <div id="wcQr" aria-live="polite"></div>
     <div class="picker-list" id="pickerList"></div>
-    <div id="wcQr"></div>
     <div class="row"><button class="btn btn-ghost" id="pickerClose" type="button">Close</button></div>
   </div>
 </div>
@@ -1130,6 +1145,9 @@
       el.addEventListener("click", () => chooseWallet(el.dataset.wallet)));
     $("pickerModal").hidden = false;
     $("pickerClose").focus();
+    if (appConfig && appConfig.walletConnect && appConfig.walletConnect.enabled) {
+      loadSignClient().catch(() => {}); // warm the CDN import; errors surface on tap
+    }
   }
   function closePicker() { $("pickerModal").hidden = true; }
   $("pickerClose").addEventListener("click", closePicker);
@@ -1201,35 +1219,102 @@
     if (!res.pubkey) throw new Error("Albedo returned no address.");
     setConnected(res.pubkey, "Albedo");
   }
+  let wcImportPromise = null;
+  function loadSignClient() {
+    if (!wcImportPromise) {
+      const urls = [
+        "https://esm.sh/@walletconnect/sign-client@2.17.0",
+        "https://cdn.jsdelivr.net/npm/@walletconnect/sign-client@2.17.0/+esm",
+      ];
+      wcImportPromise = (async () => {
+        let lastErr = null;
+        for (const url of urls) {
+          try {
+            const mod = await withTimeout(import(url), 45000, "Loading WalletConnect");
+            const SignClient = mod.SignClient || mod.default;
+            if (SignClient && typeof SignClient.init === "function") return SignClient;
+            lastErr = new Error("WalletConnect library loaded without SignClient.init");
+          } catch (e) { lastErr = e; }
+        }
+        wcImportPromise = null; // allow retry
+        throw lastErr || new Error("Could not load WalletConnect library");
+      })();
+    }
+    return wcImportPromise;
+  }
+  function wcPanel(html) {
+    const el = $("wcQr");
+    el.innerHTML = html;
+    try { el.scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch {}
+  }
+  function wcWaiting(title, detail) {
+    wcPanel("<div class='wc-panel'><div class='spin' aria-hidden='true'></div><h4>" + esc(title) +
+      "</h4><p>" + esc(detail) + "</p><p class='note'>This can take up to ~30 seconds on mobile data. Keep this page open.</p></div>");
+  }
+  function wcError(e) {
+    const msg = (e && e.message) || String(e);
+    const allow = /403|origin|allowlist|project/i.test(msg)
+      ? "<p><strong>Site owner fix:</strong> add https://lossbook-production.up.railway.app to the Reown allowlist for this project, then retry.</p>" : "";
+    wcPanel("<div class='wc-panel wc-err'><h4>📱 WalletConnect could not start</h4><p>" + esc(msg) + "</p>" + allow +
+      "<button type='button' class='btn btn-primary' id='wcRetry'>Retry WalletConnect</button>" +
+      "<p class='note'>Or pick another wallet below — Albedo works in this browser, view-only needs no wallet.</p></div>");
+    const r = $("wcRetry");
+    if (r) r.addEventListener("click", () => chooseWallet("walletconnect"));
+    toast("WalletConnect failed: " + msg, "err", 12000);
+  }
   async function connectWalletConnect() {
-    if (!appConfig) await loadConfig();
-    const wc = appConfig && appConfig.walletConnect;
-    if (!wc || !wc.enabled || !wc.projectId) {
-      $("wcQr").innerHTML = "<div class='warn'>📱 <strong>Mobile app signing is wired but needs one free setup step:</strong> create a Reown project ID (2 minutes, free) and add it in Railway as <span class='mono'>REOWN_PROJECT_ID</span>, then redeploy. Exact steps: <span class='mono'>docs/WALLETCONNECT.md</span> in the repo. Until then, desktop extensions and view-only mode work.</div>";
-      toast("WalletConnect needs the free Reown project ID setup first — see the note in the picker.", "err", 10000);
-      return;
+    document.querySelectorAll("[data-wallet]").forEach((el) => { el.disabled = true; });
+    try {
+      // Immediate visible feedback in the modal itself (toast alone can sit behind it).
+      wcWaiting("Connecting…", "Checking WalletConnect setup…");
+      if (!appConfig) await loadConfig();
+      const wc = appConfig && appConfig.walletConnect;
+      if (!wc || !wc.enabled || !wc.projectId) {
+        wcPanel("<div class='wc-panel wc-err'><h4>📱 Mobile signing needs setup</h4>" +
+          "<p>Create a free Reown project ID and add it in Railway as <span class='mono'>REOWN_PROJECT_ID</span>, then redeploy. Steps: <span class='mono'>docs/WALLETCONNECT.md</span>.</p></div>");
+        toast("WalletConnect needs the free Reown project ID setup first.", "err", 10000);
+        return;
+      }
+      wcWaiting("Connecting…", "Loading WalletConnect…");
+      toast("Starting WalletConnect…", "", 0);
+      const SignClient = await loadSignClient();
+      wcWaiting("Connecting…", "Starting secure WalletConnect session…");
+      const client = await withTimeout(SignClient.init({
+        projectId: wc.projectId,
+        metadata: { name: "LossBook", description: "Books your crypto losses for tax. You keep the coin.", url: location.origin, icons: [] },
+      }), 45000, "WalletConnect start");
+      wcWaiting("Connecting…", "Creating pairing link for your wallet app…");
+      const { uri, approval } = await withTimeout(client.connect({
+        requiredNamespaces: { stellar: { chains: ["stellar:testnet"], methods: ["stellar_signXDR"], events: [] } },
+      }), 90000, "Creating WalletConnect pairing link");
+      if (!uri) throw new Error("WalletConnect returned no pairing link. Tap Retry.");
+      wcPanel("<div class='wc-panel'><h4>📱 Open your wallet app</h4>" +
+        "<p>Tap the button, then approve in <strong>Varial / Lobstr / xBull</strong> on <strong>Testnet</strong>. " +
+        "On a computer, scan the QR with the app instead.</p>" +
+        "<a class='btn btn-primary' id='wcOpenApp' href='" + esc(uri) + "'>Open wallet app ↗</a>" +
+        "<img alt='WalletConnect QR code' src='https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=" +
+        encodeURIComponent(uri) + "' />" +
+        "<input id='wcUri' readonly value='" + esc(uri) + "' aria-label='WalletConnect pairing link' />" +
+        "<button type='button' class='btn btn-ghost' id='wcCopy'>Copy pairing link</button>" +
+        "<div class='spin' aria-hidden='true'></div><p>Waiting for approval in your wallet app…</p></div>");
+      const copyBtn = $("wcCopy");
+      if (copyBtn) copyBtn.addEventListener("click", async () => {
+        const input = $("wcUri");
+        try { await navigator.clipboard.writeText(uri); toast("Pairing link copied — paste it in your wallet app's WalletConnect scanner.", "ok", 8000); }
+        catch { input.focus(); input.select(); toast("Link selected — copy it and paste into your wallet app.", "", 8000); }
+      });
+      toast(isMobile ? "Tap “Open wallet app” and approve in Varial." : "Scan the QR with your wallet app and approve.", "", 0);
+      const session = await withTimeout(approval(), 300000, "WalletConnect approval");
+      const accounts = (session.namespaces.stellar && session.namespaces.stellar.accounts) || [];
+      const address = accounts.length ? accounts[0].split(":").pop() : null;
+      if (!address) throw new Error("WalletConnect session returned no Stellar address. Make sure the app is on Testnet.");
+      wallet.wc = { client, topic: session.topic };
+      setConnected(address, "WalletConnect app");
+    } catch (e) {
+      wcError(e);
+    } finally {
+      document.querySelectorAll("[data-wallet]").forEach((el) => { el.disabled = false; });
     }
-    toast("Starting WalletConnect…", "", 0);
-    const mod = await import("https://esm.sh/@walletconnect/sign-client@2.17.0");
-    const SignClient = mod.default || mod.SignClient;
-    const client = await SignClient.init({
-      projectId: wc.projectId,
-      metadata: { name: "LossBook", description: "Books your crypto losses for tax. You keep the coin.", url: location.origin, icons: [] },
-    });
-    const { uri, approval } = await client.connect({
-      requiredNamespaces: { stellar: { chains: ["stellar:testnet"], methods: ["stellar_signXDR"], events: [] } },
-    });
-    if (uri) {
-      $("wcQr").innerHTML = "<div class='qr-box'><img alt='WalletConnect QR code' src='https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=" +
-        encodeURIComponent(uri) + "' /><p class='note'>Scan with Varial / Lobstr / xBull app, or <a href='" + esc(uri) + "'>tap to open your wallet app ↗</a></p></div>";
-      toast(isMobile ? "Tap the link to open your wallet app and approve." : "Scan the QR with your wallet app and approve.", "", 0);
-    }
-    const session = await withTimeout(approval(), 300000, "WalletConnect approval");
-    const accounts = (session.namespaces.stellar && session.namespaces.stellar.accounts) || [];
-    const address = accounts.length ? accounts[0].split(":").pop() : null;
-    if (!address) throw new Error("WalletConnect session returned no Stellar address. Make sure the app is on Testnet.");
-    wallet.wc = { client, topic: session.topic };
-    setConnected(address, "WalletConnect app");
   }
 
   /** Unified signing: whichever wallet connected signs the XDR. */
