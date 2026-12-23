@@ -92,8 +92,8 @@ Honest notes: shared demo vault on Stellar testnet — deposits are real testnet
 | Testnet agent account | `GDH2636GEZKFSOU6MRDLTVE6DY3DE5NOMCGQT4X7OREZ5AS3YESQMRJF` |
 
 **Wallet connect (any preference):** one Connect button → picker with
-WalletConnect mobile app signing (Varial/Lobstr/xBull apps, env-gated on a
-free public Reown project ID — `docs/WALLETCONNECT.md`), desktop extensions
+WalletConnect mobile app signing (Varial/Lobstr/xBull apps — **enabled on
+the live site**, Reown project ID configured in Railway; `docs/WALLETCONNECT.md`), desktop extensions
 (Varial/xBull/Lobstr), Albedo web wallet, and labelled view-only fallback.
 Unified signing for deposit/pause, auto-read holdings, per-user vault
 creation from the same WASM, no-wallet sample simulator, checks chart, and
@@ -140,4 +140,4 @@ with per-jurisdiction cooldown rules.
 - First **unattended** live Railway harvest 2026-12-23 14:45 UTC: agent harvested at disclosed demo price $0.26, capped slice 10 XLM sold ([sell tx](https://stellar.expert/explorer/testnet/tx/5429bb96a8eed7dce73082adf590e46db5d06961e2b7fe44b2790eb38bfca7f3)) and 9.9400907 XLM rebought ([rebuy tx](https://stellar.expert/explorer/testnet/tx/51b2821c54b5589bf3e10bb3c7b76a7df23410c5877d0a2752343ec933c95ade)), both SUCCESS; $40 loss booked on the 1,000 XLM lot, position kept.
 
 
-> **On a phone?** Tap Connect Wallet → Mobile wallet app (WalletConnect) and approve in Varial/Lobstr/xBull (Testnet). Mobile WalletConnect signing is wired but still needs the free Reown project ID added in Railway (`REOWN_PROJECT_ID`, see `docs/WALLETCONNECT.md`) before it can be enabled; desktop extensions, Albedo and view-only work without it.
+> **On a phone?** Tap Connect Wallet → Mobile wallet app (WalletConnect) and approve in Varial/Lobstr/xBull (Testnet). WalletConnect is enabled on the live site; desktop extensions, Albedo and view-only also work.

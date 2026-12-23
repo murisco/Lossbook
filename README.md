@@ -62,7 +62,7 @@ Honest notes: shared demo vault on Stellar testnet — deposits are real testnet
 One **Connect Wallet** button opens a picker (device-ordered: phones see app
 signing first, desktops see extensions first):
 
-- **Mobile apps:** WalletConnect (Varial, Lobstr, xBull, other Stellar apps) — QR on desktop, deep-link tap on phone; signs deposits/pause via `stellar_signXDR` on `stellar:testnet`. Needs one free Reown project ID in Railway (`REOWN_PROJECT_ID`) — exact 2-minute steps in `docs/WALLETCONNECT.md`. Until then the picker shows an honest setup state.
+- **Mobile apps:** WalletConnect (Varial, Lobstr, xBull, other Stellar apps) — QR on desktop, deep-link tap on phone; signs deposits/pause via `stellar_signXDR` on `stellar:testnet`. **Enabled on the live site** (Reown project ID configured in Railway; setup doc: `docs/WALLETCONNECT.md`).
 - **Desktop extensions:** Varial Wallet (formerly Freighter), xBull, Lobstr signer extension.
 - **Web wallet:** Albedo popup (no extension).
 - **Fallback:** view-only address paste — balance, Friendbot, previews; clearly labelled, cannot sign.
@@ -110,4 +110,4 @@ The product pattern — capped permission, autonomous periodic checks, public pr
 MIT
 
 
-> **On a phone?** Tap Connect Wallet → Mobile wallet app (WalletConnect) and approve in Varial/Lobstr/xBull (Testnet). Needs the free Reown project ID in Railway (`docs/WALLETCONNECT.md`); desktop extensions, Albedo and view-only work without it.
+> **On a phone?** Tap Connect Wallet → Mobile wallet app (WalletConnect) and approve in Varial/Lobstr/xBull (Testnet). WalletConnect is enabled on the live site; desktop extensions, Albedo and view-only also work.
