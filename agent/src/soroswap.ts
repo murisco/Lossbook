@@ -307,3 +307,44 @@ export async function fetchTestnetDirectory(
   const [tokens, router] = await Promise.all([get("/api/tokens"), get("/api/testnet/router")]);
   return { tokens, router };
 }
+
+/**
+ * Single-leg swap for delayed (31-day) country modes:
+ *  - "sell-only": asset -> USDC now, buyback scheduled later.
+ *  - "rebuy-only": USDC -> asset when the scheduled date arrives.
+ * Same safety rules as the round-trip: testnet pinned, dry-run unless live.
+ */
+export async function executeSwapLeg(
+  cfg: SoroswapConfig,
+  args: { leg: "sell-only" | "rebuy-only"; amountUnits: number; signerSecret?: string | null },
+  fetchFn: FetchFn = fetch,
+): Promise<HarvestSwapResult> {
+  if (!cfg.assetOut) throw new Error("SOROSWAP_ASSET_OUT is not set (testnet USDC address). See docs/SOROSWAP.md.");
+  const sell = args.leg === "sell-only";
+  const quote = await quoteSwap(cfg, {
+    assetIn: sell ? cfg.assetIn : cfg.assetOut,
+    assetOut: sell ? cfg.assetOut : cfg.assetIn,
+    amountInUnits: args.amountUnits,
+  }, fetchFn);
+  const proceedsUnits = fromStroops(quote.amountOut);
+  if (cfg.dryRun) {
+    return {
+      mode: "dry-run", sellQuote: quote, rebuyQuote: null,
+      sellTxHash: null, rebuyTxHash: null, proceedsUnits,
+      note: `Dry-run ${args.leg} leg quoted, nothing signed or sent.`,
+    };
+  }
+  const secret = args.signerSecret ?? process.env.LOSSBOOK_AGENT_SECRET ?? null;
+  if (!secret || !cfg.from) throw new Error("Live swap needs LOSSBOOK_AGENT_SECRET and LOSSBOOK_AGENT_PUBLIC in env (testnet agent account).");
+  const xdr = await buildSwapXdr(cfg, quote, cfg.from, fetchFn);
+  const sent = await sendSignedXdr(cfg, signSwapXdr(xdr, secret), fetchFn);
+  return {
+    mode: "live-testnet", sellQuote: quote, rebuyQuote: null,
+    sellTxHash: sell ? sent.txHash : null,
+    rebuyTxHash: sell ? null : sent.txHash,
+    proceedsUnits,
+    note: sell
+      ? "Live testnet sell leg settled; buyback scheduled (31-day country mode)."
+      : "Live testnet scheduled buyback settled (31-day country mode).",
+  };
+}

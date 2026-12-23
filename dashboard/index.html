@@ -266,7 +266,40 @@
   .viewonly .row{display:flex;gap:10px;flex-wrap:wrap}
   .viewonly input{flex:1;min-width:200px;background:rgba(5,11,20,.6);border:1px solid var(--line2);border-radius:12px;
     color:var(--text);padding:12px 14px;font-size:14px;font-family:ui-monospace,monospace}
-  @media (max-width:980px){.wallet-grid,.guide-grid{grid-template-columns:1fr}}
+  .country-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:18px}
+  .country-row label{font-size:13px;font-weight:700;color:var(--muted)}
+  select.country{background:rgba(5,11,20,.65);border:1px solid var(--line2);border-radius:999px;color:var(--text);
+    padding:11px 16px;font-size:14.5px;font-weight:700;font-family:inherit;cursor:pointer}
+  .country-note{color:var(--faint);font-size:13px;line-height:1.55;max-width:560px}
+  .chart{display:flex;align-items:flex-end;gap:3px;height:110px;padding:14px 4px 4px;overflow-x:auto}
+  .chart .bar{flex:1 0 10px;min-width:10px;border-radius:5px 5px 2px 2px;cursor:pointer;border:0;padding:0}
+  .chart .bar.checked{height:34%;background:rgba(148,197,255,.35)}
+  .chart .bar.harvest{height:100%;background:linear-gradient(180deg,var(--teal),#17b8c9)}
+  .chart .bar:hover{outline:2px solid var(--amber)}
+  .chart-legend{display:flex;gap:18px;flex-wrap:wrap;color:var(--muted);font-size:13px;margin-top:10px}
+  .chart-detail{color:#d7e4f5;font-size:14px;line-height:1.65;margin-top:12px;min-height:24px}
+  .checks{list-style:none;margin:14px 0 0;padding:0}
+  .checks li{display:flex;gap:11px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14.5px;line-height:1.55}
+  .checks li:last-child{border-bottom:0}
+  .checks .mark{font-weight:850}.checks .pass{color:var(--teal)}.checks .fail{color:var(--amber)}
+  .checks small{display:block;color:var(--muted)}
+  .sim-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .sim-total{font-size:clamp(28px,4vw,40px);font-weight:850;letter-spacing:-.03em}
+  .picker-list{display:grid;gap:10px;margin:6px 0 16px}
+  .picker-item{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;
+    background:rgba(5,11,20,.55);border:1px solid var(--line2);border-radius:14px;color:var(--text);
+    padding:15px 17px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit}
+  .picker-item:hover{background:rgba(148,197,255,.1)}
+  .picker-item small{display:block;color:var(--muted);font-weight:550;font-size:12.5px;margin-top:3px;line-height:1.45}
+  .picker-item .st{font-size:11.5px;font-weight:800;letter-spacing:.05em;white-space:nowrap;color:#b8f5dd}
+  .picker-item .st.off{color:#ffd9a3}
+  .holdings{margin:0 0 16px}
+  .holdings .hrow{display:flex;justify-content:space-between;gap:12px;padding:9px 2px;border-bottom:1px solid var(--line);font-size:14px}
+  .holdings .hrow:last-child{border-bottom:0}
+  .ctl-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  .ctl-row .btn{flex:1;justify-content:center}
+  .qr-box{text-align:center;margin:10px 0}.qr-box img{border-radius:14px;background:#fff;padding:8px;max-width:240px;width:100%}
+  @media (max-width:980px){.wallet-grid,.guide-grid,.sim-grid{grid-template-columns:1fr}}
   @media (max-width:560px){.bal-grid,.form-row{grid-template-columns:1fr}.wallet-btn{padding:9px 14px}}
 </style>
 </head>
@@ -278,7 +311,7 @@
       <span>LossBook<small>On Stellar</small></span>
     </a>
     <nav aria-label="Sections">
-      <a href="#try">Try it</a><a href="#wallet">Wallet</a><a href="#proof">Proof</a><a href="#how">How it works</a><a href="#portfolio">Portfolio</a><a href="#runs">Agent log</a><a href="#onchain">On-chain</a>
+      <a href="#try">Try it</a><a href="#simulate">Simulator</a><a href="#wallet">Wallet</a><a href="#proof">Proof</a><a href="#how">How it works</a><a href="#portfolio">Portfolio</a><a href="#runs">Agent log</a><a href="#onchain">On-chain</a>
     </nav>
     <button class="btn btn-primary wallet-btn" id="connectBtn" type="button">Connect Wallet</button>
     <span class="status"><span class="dot" aria-hidden="true"></span>Agent live · Stellar testnet</span>
@@ -291,13 +324,25 @@
     <div>
       <span class="eyebrow">Stellar Hacks: Full Orbit</span>
       <h1>Books your crypto losses for tax. <span class="grad">You keep the coin.</span></h1>
-      <p class="lede">Sign <strong>one capped permission</strong> into a Soroban vault. Every <strong>30 minutes</strong> the LossBook agent checks your FIFO purchase lots against today’s price — and when a loss is worth booking, it swaps out and straight back, records the loss, and publishes the proof. Built for Nigeria’s 2026 FIFO rules, where losses only offset digital-asset gains.</p>
+      <p class="lede">Sign <strong>one capped permission</strong> into a Soroban vault. Every <strong>30 minutes</strong> the LossBook agent checks your FIFO purchase lots against today’s price — and when a loss is worth booking, it swaps out and straight back, records the loss, and publishes the proof. Works with your tax country’s rebuy rules — instant buyback or 31-day delayed mode — and publishes proof of every check.</p>
       <div class="ctas">
         <button class="btn btn-primary" id="connectBtnHero" type="button">Connect Varial Wallet</button>
         <button class="btn btn-ghost" id="run" type="button">▶&nbsp; Try demo run</button>
         <a class="btn btn-ghost" href="https://stellar.expert/explorer/testnet/contract/CBUURFXOXQDRN5TMCSCYN3RY53DDBGQXXB6MOGSQXSEWXQCKAFPJCFOF" target="_blank" rel="noreferrer">View contract ↗</a>
         <a class="btn btn-ghost" href="https://github.com/murisco/Lossbook" target="_blank" rel="noreferrer">GitHub ↗</a>
       </div>
+      <div class="country-row">
+        <label for="countrySelect">🌍 Where do you pay tax?</label>
+        <select class="country" id="countrySelect" aria-label="Tax country">
+          <option value="NG">Nigeria — instant buyback</option>
+          <option value="US">United States — instant buyback</option>
+          <option value="GB">United Kingdom — 31-day mode</option>
+          <option value="CA">Canada — 31-day mode</option>
+          <option value="AU">Australia — 31-day mode</option>
+          <option value="OTHER" selected>Other — instant (check local rules)</option>
+        </select>
+      </div>
+      <p class="country-note" id="countryNote"></p>
       <p class="hero-note">Connect <strong>Varial Wallet (formerly Freighter)</strong> on <strong>testnet</strong> to deposit test XLM into the vault — signing stays in your wallet. Demo book uses a disclosed demo XLM price (shown in the portfolio panel); live Soroswap testnet swaps are capped at 10 XLM per harvest (mode shown per run below). <span id="status" role="status" aria-live="polite"></span></p>
     </div>
 
@@ -329,15 +374,15 @@
     </div>
     <div class="guide-grid">
       <div class="guide-step"><div class="n">1</div><h3>Install Varial Wallet (formerly Freighter), switch to Testnet</h3>
-        <p>Freighter is now <strong>Varial Wallet</strong> — same wallet, new name. On a <strong>computer</strong>, install the <a href="https://www.freighter.app/" target="_blank" rel="noreferrer">Varial Wallet extension ↗</a>, create a wallet, then open Varial → <strong>Settings → Network → Testnet</strong>. LossBook refuses mainnet. <strong>On a phone?</strong> Install the <strong>Varial Wallet app</strong>, create a wallet, switch it to <strong>Testnet</strong>, copy your <span class="mono">G…</span> address, and paste it into the view-only mode in the wallet panel below — extensions don’t run in phone browsers, so deposit signing needs the desktop extension (WalletConnect mobile signing is not wired yet).</p></div>
+        <p>Use whatever wallet you prefer. <strong>Phone:</strong> install the <strong>Varial Wallet app</strong> (formerly Freighter — same wallet, new name), Lobstr or xBull, create a wallet, switch it to <strong>Testnet</strong>, then connect below via <strong>Mobile wallet app (WalletConnect)</strong> and approve in the app. <strong>Computer:</strong> install the <a href="https://www.freighter.app/" target="_blank" rel="noreferrer">Varial Wallet extension ↗</a> (or xBull / Lobstr extension), switch to <strong>Testnet</strong>. <strong>No extension?</strong> Albedo web wallet works in a popup. LossBook refuses mainnet.</p></div>
       <div class="guide-step"><div class="n">2</div><h3>Connect your wallet</h3>
-        <p>Tap <a href="#wallet"><strong>Connect Wallet</strong></a> below and approve in Varial Wallet. You should see your address with a green <strong>TESTNET</strong> badge next to the live vault balance.</p></div>
+        <p>Tap <a href="#wallet"><strong>Connect Wallet</strong></a> and pick your wallet — mobile app, desktop extension or Albedo. Approve there; you should see your address, auto-read holdings and a green <strong>TESTNET</strong> badge. Also pick your <strong>tax country</strong> at the top (instant vs 31-day mode).</p></div>
       <div class="guide-step"><div class="n">3</div><h3>Fund free test XLM</h3>
         <p>Tap <strong>“Fund with test XLM (Friendbot)”</strong> in the wallet panel. Friendbot sends free testnet XLM to your address — your balance refreshes automatically.</p></div>
       <div class="guide-step"><div class="n">4</div><h3>Add a purchase lot</h3>
-        <p>In “Add a purchase lot”, enter e.g. <strong>100 XLM bought at $0.42</strong>. LossBook previews your unrealised loss at the disclosed demo price and whether the agent would <strong>HARVEST</strong> or SKIP.</p></div>
+        <p>Your holdings auto-read from testnet and prefill the amount — just add what you paid, e.g. <strong>$0.42/XLM</strong>. LossBook previews your unrealised loss and whether the agent would <strong>HARVEST</strong> or SKIP under your country mode. No wallet? Try the <a href="#simulate">sample simulator</a>.</p></div>
       <div class="guide-step"><div class="n">5</div><h3>Deposit a small amount</h3>
-        <p>Deposit e.g. <strong>1–10 test XLM</strong> and sign in Varial Wallet. You get a transaction hash with a Stellar Expert link, and the vault balance updates live.</p></div>
+        <p>Deposit e.g. <strong>1–10 test XLM</strong> and sign in whichever wallet you connected — phone app or desktop. You get a transaction hash with a Stellar Expert link. Or tap <strong>Create my vault</strong> to deploy your own vault and be its owner.</p></div>
       <div class="guide-step"><div class="n">6</div><h3>Check the proof</h3>
         <p>Scroll to the <a href="#runs">agent run log</a> and <a href="#onchain">on-chain proof</a>: <span class="mono">live-testnet</span> sell + rebuy hashes, the vault contract, and the tax-ready CSV in the repo.</p></div>
     </div>
@@ -353,10 +398,11 @@
     <div class="wallet-grid">
       <div class="card wallet-card">
         <h3>Varial Wallet <span class="sub2">(formerly Freighter)</span></h3>
-        <p class="sub2" id="walletHint">Connect Varial Wallet (formerly Freighter) on a desktop browser, or use a view-only testnet address below — that works on phones too.</p>
+        <p class="sub2" id="walletHint">Connect any Stellar wallet: mobile app (WalletConnect), desktop extension (Varial/xBull/Lobstr), Albedo web wallet — or view-only address.</p>
         <div id="walletDisconnected">
-          <button class="btn btn-primary" id="connectBtnPanel" type="button">Connect Varial Wallet</button>
-          <p class="wallet-msg" id="walletInstall" hidden>No Varial Wallet (formerly Freighter) found in this browser. <a href="https://www.freighter.app/" target="_blank" rel="noreferrer">Install Varial Wallet ↗</a>, create a wallet, switch it to <strong>Testnet</strong>, fund it with test XLM, then refresh this page. On a phone? Install the Varial Wallet app, switch to Testnet, copy your <span class="mono">G…</span> address and paste it into view-only mode below — deposit signing needs the desktop extension.</p>
+          <button class="btn btn-primary" id="connectBtnPanel" type="button">Connect Wallet</button>
+          <p class="note" id="wcStatus">Wallet picker: Varial Wallet (formerly Freighter) desktop extension, WalletConnect mobile (Varial/Lobstr/xBull apps), xBull, Lobstr, Albedo — or view-only address. Checking WalletConnect setup…</p>
+          <p class="wallet-msg" id="walletInstall" hidden>No desktop wallet extension detected here. Use <strong>Connect Wallet</strong> to pick a mobile app (WalletConnect), Albedo web wallet, or view-only address — or install <a href="https://www.freighter.app/" target="_blank" rel="noreferrer">Varial Wallet ↗</a> and switch it to <strong>Testnet</strong>.</p>
           <div class="viewonly">
             <h4>📱 On a phone? Use testnet address (view-only)</h4>
             <p>Paste any Stellar testnet address (starts with <span class="mono">G</span>) to see its balance, fund it with Friendbot and preview lots. No signing — deposits need the Varial Wallet desktop extension.</p>
@@ -378,6 +424,11 @@
             <div class="bal"><div class="label">Your wallet</div><div class="num" id="walletBal">—</div><div class="sub">XLM on Stellar testnet</div></div>
             <div class="bal"><div class="label">Vault balance (live)</div><div class="num" id="vaultBal">—</div><div class="sub" id="vaultBalSub">reading Soroban testnet…</div></div>
           </div>
+          <div class="holdings" id="holdingsBox" hidden>
+            <div class="label" style="color:var(--faint);font-size:11.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px">Holdings auto-read from Stellar testnet</div>
+            <div id="holdingsRows"></div>
+            <p class="note" id="holdingsNote"></p>
+          </div>
           <div class="friendbot-row">
             <button class="btn btn-ghost" id="friendbotBtn" type="button">Fund with test XLM (Friendbot)</button>
             <p class="note">New testnet wallet with 0 XLM? Friendbot sends free test XLM — no real money involved.</p>
@@ -388,10 +439,16 @@
               <label for="depositAmount">Deposit test XLM into the vault</label>
               <input id="depositAmount" type="number" inputmode="decimal" min="0.0000001" max="1000" step="any" placeholder="e.g. 10" required />
             </div>
-            <button class="btn btn-primary" id="depositBtn" type="submit" style="width:100%;justify-content:center">Deposit via Varial Wallet</button>
+            <button class="btn btn-primary" id="depositBtn" type="submit" style="width:100%;justify-content:center">Deposit via connected wallet</button>
           </form>
-          <div class="warn" id="viewOnlyNote" hidden>👀 <strong>View-only mode.</strong> You can check the balance, fund this address with Friendbot and preview purchase lots. Depositing needs a signature from the <strong>Varial Wallet desktop extension</strong> (Chrome/Firefox on a computer) — a phone browser cannot sign here yet (WalletConnect mobile signing is not wired yet).</div>
-          <p class="note">Honest demo note: this is a shared hackathon vault on testnet. Deposits are real testnet transactions, but withdraw is owner-only by contract design — deposit small test amounts only, never real funds.</p>
+          <div class="warn" id="viewOnlyNote" hidden>👀 <strong>View-only mode.</strong> You can check the balance, fund this address with Friendbot and preview purchase lots. Depositing needs a connected signing wallet — mobile app via WalletConnect, desktop extension (Varial/xBull/Lobstr), or Albedo.</div>
+          <div class="ctl-row">
+            <button class="btn btn-ghost" id="pauseBtn" type="button">⏸ Pause agent (owner)</button>
+            <button class="btn btn-ghost" id="createVaultBtn" type="button">🏦 Create my vault</button>
+          </div>
+          <p class="note" id="budgetNote">Budget: checking live-harvest usage…</p>
+          <p class="note" id="myVaultNote"></p>
+          <p class="note">Honest demo note: the shared hackathon vault is testnet-only and withdraw is owner-only, so deposit small test amounts only, never real funds. “Create my vault” deploys your own vault from the same WASM — you are its owner, with pause/withdraw control.</p>
         </div>
         <p class="wallet-msg" id="walletMsg" role="status" aria-live="polite"></p>
       </div>
@@ -413,6 +470,40 @@
     </div>
   </section>
 
+  <!-- No-wallet simulator -->
+  <section id="simulate" aria-label="Try with no wallet">
+    <div class="sec-head">
+      <div><h2>Try it now — no wallet, no money</h2>
+      <p>LossBook simulates a harvest on three public sample wallets at the current price and shows every check. <strong>Simulated — nothing is sent.</strong> Change your tax country above to see instant vs 31-day mode.</p></div>
+    </div>
+    <div class="card" style="margin-bottom:14px">
+      <div class="label" style="color:var(--faint);font-size:12px;font-weight:700;letter-spacing:.11em;text-transform:uppercase">Today the same checks would book</div>
+      <div class="sim-total" id="simTotal">—</div>
+      <p class="note" id="simMeta">Loading live price…</p>
+    </div>
+    <div class="sim-grid" id="simGrid"></div>
+  </section>
+
+  <!-- Checks chart + explanation -->
+  <section id="checks" aria-label="Every check on the record">
+    <div class="sec-head">
+      <div><h2>It checks every 30 minutes — every check is on the record</h2>
+      <p>One bar per agent check. Click any bar to see the numbers behind it.</p></div>
+    </div>
+    <div class="card">
+      <div class="chart" id="checksChart" role="list" aria-label="Agent checks chart"></div>
+      <div class="chart-legend"><span>■ Checked, nothing to do</span><span style="color:var(--teal)">■ Harvest booked</span><span id="chartMissed"></span></div>
+      <div class="chart-detail" id="chartDetail">Click a bar for that run’s price, source and reason.</div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <h3 style="margin:0 0 8px;font-size:18px">Why did the agent do that?</h3>
+      <p id="explainHeadline" style="font-weight:750;margin:0 0 8px">—</p>
+      <p id="explainWhy" style="color:var(--muted);line-height:1.65;margin:0">Loading latest run…</p>
+      <ul class="checks" id="explainChecks"></ul>
+      <p class="note" id="explainLabel"></p>
+    </div>
+  </section>
+
   <!-- Proof band -->
   <section id="proof" aria-label="Public proof">
     <div class="sec-head">
@@ -422,7 +513,7 @@
     <div class="stats">
       <div class="stat"><div class="label">Agent runs</div><div class="num" id="proofRuns">—</div><div class="sub">checks every 30 minutes</div></div>
       <div class="stat"><div class="label">Harvests booked</div><div class="num teal" id="proofHarvests">—</div><div class="sub">losses realised, coin kept</div></div>
-      <div class="stat"><div class="label">Losses booked</div><div class="num amber-t" id="proofLosses">—</div><div class="sub">ring-fenced to digital-asset gains</div></div>
+      <div class="stat"><div class="label">Losses booked</div><div class="num amber-t" id="proofLosses">—</div><div class="sub">booked under your country mode</div></div>
       <div class="stat"><div class="label">Missed runs</div><div class="num" id="proofMissed">—</div><div class="sub" id="proofAnchored">—</div></div>
       <div class="stat"><div class="label">Last run</div><div class="num" id="proofLast" style="font-size:24px;padding-top:6px">—</div><div class="sub" id="proofLastAbs">waiting for first run</div></div>
     </div>
@@ -446,7 +537,7 @@
   <section id="portfolio" aria-label="Portfolio">
     <div class="sec-head">
       <div><h2>Portfolio &amp; FIFO lots</h2>
-      <p>Seeded demo book, disclosed: lots are matched first-in, first-out — the default cost method under Nigeria’s 2026 virtual-asset guidelines.</p></div>
+      <p>Seeded demo book, disclosed: lots are matched first-in, first-out (FIFO). Pick your tax country above — instant buyback or 31-day delayed mode.</p></div>
     </div>
     <div class="pf-grid">
       <div class="card pf"><div class="label">XLM price</div><div class="num" id="price">—</div><div class="sub" id="priceSource">—</div></div>
@@ -496,7 +587,7 @@
         <div class="kv"><span>Deposited</span><b>100 XLM</b></div>
         <div class="kv"><span>Harvest receipts on-chain</span><b>1 (receipt #0, verified)</b></div>
         <div class="kv"><span>Policy caps</span><b>Max 100 XLM / harvest · ≥10% loss · expiry set</b></div>
-        <div class="kv"><span>Tests</span><b>19/19 agent · 3/3 contract</b></div>
+        <div class="kv"><span>Tests</span><b>36/36 agent · 3/3 contract</b></div>
       </div>
       <div class="card">
         <h3>Transactions</h3>
@@ -518,7 +609,7 @@
           <svg width="32" height="32" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#0b1728" stroke="rgba(148,197,255,.35)"/><path d="M18 14v30h24" stroke="#2ee6a8" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="45" cy="20" r="6" fill="#ffb454"/></svg>
           <span>LossBook</span>
         </a>
-        <div>An autonomous tax-loss agent on Stellar, built for Stellar Hacks: Full Orbit. Pattern inspired by Harvo (Solana) — rebuilt for Soroban vaults, Stellar swaps and Nigeria’s FIFO rules. No code copied.</div>
+        <div>An autonomous tax-loss agent on Stellar, built for Stellar Hacks: Full Orbit. Pattern inspired by Harvo (Solana) — rebuilt for Soroban vaults, Stellar swaps and global country modes (instant vs 31-day rebuy). No code copied.</div>
       </div>
       <div>
         <ul>
@@ -533,6 +624,15 @@
   </footer>
 </main>
 
+<div class="modal-backdrop" id="pickerModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pickerTitle">
+    <h3 id="pickerTitle">Connect a Stellar wallet</h3>
+    <p>Testnet only. Signing always stays in your wallet — LossBook never sees your keys.</p>
+    <div class="picker-list" id="pickerList"></div>
+    <div id="wcQr"></div>
+    <div class="row"><button class="btn btn-ghost" id="pickerClose" type="button">Close</button></div>
+  </div>
+</div>
 <div class="toast" id="walletToast" role="status" aria-live="polite" hidden></div>
 <div class="modal-backdrop" id="walletModal" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="walletModalTitle">
@@ -613,6 +713,37 @@
           r.proofExplorerUrl ? `<a href="${esc(r.proofExplorerUrl)}" target="_blank" rel="noreferrer">proof ↗</a>` : "",
         ].filter(Boolean).join(" · ") || '<span class="mode">in log</span>'}</td></tr>`;
     }).join("") : `<tr><td colspan="5" class="empty">No runs yet — press “Try demo run”.</td></tr>`;
+
+    // Checks chart (one bar per run)
+    const bars = (s.chart && s.chart.bars) || [];
+    $("checksChart").innerHTML = bars.length ? bars.map((b, i) =>
+      `<button type="button" class="bar ${b.kind}" data-bar="${i}" title="${esc(fmtTime(b.startedAt))} UTC — ${esc(b.decision)}" aria-label="Run ${esc(fmtTime(b.startedAt))} ${esc(b.decision)}"></button>`).join("")
+      : '<span class="note">No checks yet.</span>';
+    $("chartMissed").textContent = "Missed runs: " + ((s.chart && s.chart.missedRuns) ?? proof.missedRuns ?? 0);
+    document.querySelectorAll("[data-bar]").forEach((el) => el.addEventListener("click", () => {
+      const b = bars[Number(el.dataset.bar)];
+      $("chartDetail").innerHTML = "<strong>" + esc(fmtTime(b.startedAt)) + " UTC — " + esc(b.decision.toUpperCase()) + "</strong> · price $" +
+        esc(b.priceUsd) + " via " + esc(b.priceSource) + (b.lossBookedUsd ? " · loss booked " + money(b.lossBookedUsd) : "") +
+        (b.swapMode ? " · swap " + esc(b.swapMode) : "") + "<br>" + esc(b.reason);
+    }));
+    // Explanation + budget
+    if (s.explanation) {
+      $("explainHeadline").textContent = s.explanation.headline;
+      $("explainWhy").textContent = s.explanation.why;
+      $("explainLabel").textContent = s.explanation.label;
+      $("explainChecks").innerHTML = s.explanation.checks.map((c) =>
+        `<li><span class="mark ${c.pass ? "pass" : "fail"}">${c.pass ? "✓" : "✕"}</span><span><strong>${esc(c.label)}</strong><small>${esc(c.detail)}</small></span></li>`).join("");
+    }
+    if (s.budget) {
+      $("budgetNote").textContent = "Budget used today: " + s.budget.liveToday + "/" + s.budget.dailyCap +
+        " live harvests · cap " + s.budget.maxSwapXlm + " XLM per swap · live swaps " + (s.budget.liveEnabled ? "ON (testnet)" : "OFF (simulated)") + ".";
+      window.__budget = s.budget;
+    }
+    if (s.scheduledRebuys && s.scheduledRebuys.length) {
+      const pend = s.scheduledRebuys.filter((r) => r.status === "scheduled");
+      if (pend.length) $("budgetNote").textContent += " Scheduled 31-day buybacks pending: " + pend.length +
+        " (next due " + pend[0].dueAt.slice(0, 10) + ").";
+    }
   }
   $("run").addEventListener("click", async (e) => {
     const btn = e.currentTarget;
@@ -632,7 +763,7 @@
 
   // ---------- Varial Wallet (formerly Freighter; testnet only) ----------
   const TESTNET_PASSPHRASE = "Test SDF Network ; September 2015";
-  const wallet = { address: null, network: null, passphrase: null, installed: false, viewOnly: false, connecting: false };
+  const wallet = { address: null, network: null, passphrase: null, installed: false, viewOnly: false, connecting: false, provider: null, wc: null };
   const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "");
   let toastTimer = null;
   function toast(text, kind, ms) {
@@ -647,12 +778,11 @@
   }
   function showWalletModal() {
     $("walletModalBody").innerHTML = isMobile
-      ? "<p><strong>Varial Wallet (formerly Freighter) connects here via its desktop browser extension</strong> — extensions cannot run inside a phone browser, so there is nothing to connect to here.</p>" +
-        "<p>You can still test most of LossBook on this phone:</p><ol>" +
-        "<li>Install the <strong>Varial Wallet app</strong>, create a wallet, switch it to <strong>Testnet</strong>, and copy your G… address</li>" +
-        "<li>Tap <strong>Use view-only address</strong> below and paste that address</li>" +
-        "<li>Fund it free with the Friendbot button, add a purchase lot, preview the harvest</li>" +
-        "<li>To sign a deposit, open this page on a <strong>computer</strong> in Chrome/Firefox with the Varial Wallet extension installed and set to Testnet (WalletConnect mobile signing is not wired yet)</li></ol>"
+      ? "<p>On this phone, connect with your <strong>wallet app</strong> instead of an extension:</p><ol>" +
+        "<li>Install <strong>Varial Wallet</strong> (formerly Freighter), Lobstr or xBull, create a wallet, switch it to <strong>Testnet</strong></li>" +
+        "<li>Tap <strong>Connect Wallet</strong> → <strong>Mobile wallet app (WalletConnect)</strong> → approve in the app</li>" +
+        "<li>Fund free with Friendbot, add a purchase lot, deposit and sign in the app</li></ol>" +
+        "<p>If WalletConnect shows <strong>needs setup</strong>, the site owner still has to add the free Reown project ID — view-only mode below works meanwhile.</p>"
       : "<p>No Varial Wallet (formerly Freighter) extension answered in this browser.</p><ol>" +
         "<li>Install Varial Wallet from <strong>freighter.app</strong> (Chrome/Firefox/Brave)</li>" +
         "<li>Create a wallet, then Varial → Settings → Network → <strong>Testnet</strong></li>" +
@@ -704,7 +834,7 @@
   }
   async function refreshVault() {
     try {
-      const v = await (await fetch("/api/vault")).json();
+      const mv = myVaultId(); const v = await (await fetch("/api/vault" + (mv ? "?contractId=" + encodeURIComponent(mv) : ""))).json(); window.__vaultPaused = Boolean(v.paused);
       if (v.error) throw new Error(v.error);
       $("vaultBal").textContent = Number(v.balanceXlm).toLocaleString(undefined, { maximumFractionDigits: 4 }) + " XLM";
       $("vaultBalSub").textContent = v.harvestCount + " harvest receipt(s) · cap " + v.policy.maxPerHarvestXlm + " XLM · ≥" + (v.policy.thresholdBps / 100) + "% loss" + (v.paused ? " · PAUSED" : "");
@@ -725,7 +855,7 @@
     $("wrongNet").hidden = onTestnet || wallet.viewOnly;
     $("viewOnlyNote").hidden = !wallet.viewOnly;
     $("depositBtn").disabled = !onTestnet || wallet.viewOnly;
-    $("depositBtn").textContent = wallet.viewOnly ? "Deposit needs Varial desktop" : "Deposit via Varial Wallet";
+    $("depositBtn").textContent = wallet.viewOnly ? "Deposit needs a connected wallet" : "Deposit via connected wallet";
     $("friendbotBtn").disabled = !onTestnet;
     $("walletExplorer").href = "https://stellar.expert/explorer/testnet/account/" + wallet.address;
     $("walletHint").textContent = wallet.viewOnly
@@ -735,6 +865,29 @@
         : "Connected, but on the wrong network for this demo.";
     fetchWalletBalance(wallet.address);
     refreshVault();
+    loadHoldings(wallet.address);
+    renderMyVaultNote();
+  }
+  async function loadHoldings(address) {
+    try {
+      const h = await (await fetch("/api/holdings?address=" + encodeURIComponent(address))).json();
+      if (h.error) throw new Error(h.error);
+      $("holdingsBox").hidden = false;
+      $("holdingsRows").innerHTML = h.funded && h.holdings.length ? h.holdings.map((x) =>
+        `<div class="hrow"><span><strong>${esc(x.asset)}</strong>${x.issuer ? ' <span class="mono">' + esc(x.issuer.slice(0, 6)) + "…" + esc(x.issuer.slice(-4)) + "</span>" : ""}</span><span>${Number(x.balance).toLocaleString(undefined, { maximumFractionDigits: 4 })}</span></div>`).join("")
+        : '<div class="hrow"><span>Not funded yet</span><span>0 XLM</span></div>';
+      const xlm = (h.holdings || []).find((x) => x.isNative);
+      if (xlm && xlm.balance > 0 && !$("lotAmount").value) $("lotAmount").value = Math.floor(xlm.balance);
+      $("holdingsNote").textContent = "Auto-read from Horizon testnet. Amount prefilled from your XLM balance — just add what you paid per XLM.";
+    } catch (e) { $("holdingsBox").hidden = true; }
+  }
+  function myVaultId() { try { return localStorage.getItem("lossbook-my-vault"); } catch { return null; } }
+  function renderMyVaultNote() {
+    const id = myVaultId();
+    $("myVaultNote").innerHTML = id
+      ? "🏦 Your vault: <a href=\"https://stellar.expert/explorer/testnet/contract/" + esc(id) + "\" target=\"_blank\" rel=\"noreferrer\">" + esc(id.slice(0, 8)) + "…" + esc(id.slice(-6)) + " ↗</a> — deposits and pause now target your vault."
+      : "Using the shared demo vault. Create your own vault to be its owner.";
+    $("pauseBtn").textContent = window.__vaultPaused ? "▶ Unpause agent (owner)" : "⏸ Pause agent (owner)";
   }
   async function connectWallet() {
     if (wallet.connecting) return;
@@ -769,7 +922,7 @@
         $("walletHint").textContent = isMobile
           ? "Varial Wallet signing needs a desktop browser. Use view-only mode below on this phone."
           : "Varial Wallet extension not detected in this browser.";
-        toast(isMobile ? "Varial Wallet signing needs a desktop browser — view-only mode works on this phone." : "Varial Wallet not detected in this browser.", "err", 9000);
+        toast(isMobile ? "Use Connect Wallet → Mobile wallet app (WalletConnect), or view-only mode." : "Varial Wallet not detected — try another wallet in the picker.", "err", 9000);
         showWalletModal();
       } else {
         walletMsg("Connect failed: " + esc(e.message), "err");
@@ -788,7 +941,7 @@
   ["connectBtn", "connectBtnHero", "connectBtnPanel"].forEach((id) =>
     $(id).addEventListener("click", () => wallet.address
       ? document.getElementById("wallet").scrollIntoView({ behavior: "smooth" })
-      : connectWallet()));
+      : openPicker()));
   $("disconnectBtn").addEventListener("click", disconnectWallet);
   $("viewOnlyForm").addEventListener("submit", (e) => {
     e.preventDefault();
@@ -838,24 +991,21 @@
     btn.disabled = true;
     try {
       if (!wallet.address) throw new Error("Connect Varial Wallet first.");
-      if (wallet.viewOnly) throw new Error("View-only mode cannot sign. Open this page on a computer with the Varial Wallet extension to deposit.");
+      if (wallet.viewOnly) throw new Error("View-only mode cannot sign. Connect a wallet (desktop extension or mobile app via WalletConnect) to deposit.");
       if (wallet.passphrase !== TESTNET_PASSPHRASE) throw new Error("Switch Varial Wallet to Testnet first.");
       walletMsg("Building deposit transaction…");
       const buildRes = await fetch("/api/deposit/build", {
         method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ address: wallet.address, amount }),
+        body: JSON.stringify({ address: wallet.address, amount, contractId: myVaultId() || undefined }),
       });
       const build = await buildRes.json();
       if (!buildRes.ok) throw new Error(build.error || "Could not build deposit.");
-      walletMsg("Approve the deposit in Varial Wallet…");
-      const signed = await window.freighterApi.signTransaction(build.xdr, {
-        networkPassphrase: TESTNET_PASSPHRASE, address: wallet.address,
-      });
-      if (signed.error) throw new Error(signed.error.message || "Signing declined in Varial Wallet.");
+      walletMsg("Approve the deposit in your wallet…");
+      const signedXdr = await signWithWallet(build.xdr);
       walletMsg("Submitting to Stellar testnet…");
       const subRes = await fetch("/api/deposit/submit", {
         method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ signedXdr: signed.signedTxXdr }),
+        body: JSON.stringify({ signedXdr }),
       });
       const sub = await subRes.json();
       if (!subRes.ok) throw new Error(sub.error || "Submission failed.");
@@ -894,13 +1044,300 @@
     if (saved) { $("lotAmount").value = saved.amount; $("lotCost").value = saved.cost; $("lotDate").value = saved.date; previewLot(saved.amount, saved.cost, saved.date); }
   } catch {}
 
+  // ---------- Global country mode + simulator ----------
+  const COUNTRY_NOTES = {
+    NG: "Nigeria: instant sell + buyback. FIFO lots; losses modelled as ring-fenced to digital-asset gains. Not tax advice.",
+    US: "United States: instant sell + buyback of the same coin. Wash-sale treatment for crypto can change — check current rules. Not tax advice.",
+    GB: "United Kingdom: 31-day mode — sell into USDC now, agent schedules buyback after 31 days. Not tax advice.",
+    CA: "Canada: 31-day mode — sell into USDC now, buyback scheduled after the superficial-loss window. Not tax advice.",
+    AU: "Australia: 31-day mode — sell into USDC now, buyback scheduled after 31 days. Not tax advice.",
+    OTHER: "Other: instant sell + buyback by default. Check your local wash-sale / cooldown rules. Not tax advice.",
+  };
+  function selectedCountry() {
+    return $("countrySelect").value || "OTHER";
+  }
+  async function loadSimulator() {
+    try {
+      const sim = await (await fetch("/api/simulate?country=" + encodeURIComponent(selectedCountry()))).json();
+      if (sim.error) throw new Error(sim.error);
+      $("simTotal").textContent = money(sim.totalWouldBookUsd);
+      $("simMeta").innerHTML = "across " + sim.coinsWithLoss + " sample wallet(s) · " + esc(sim.countryLabel) +
+        " (" + (sim.rebuyMode === "instant" ? "instant buyback" : "31-day delayed buyback") + ") · price $" +
+        esc(sim.price.priceUsd) + " via " + esc(sim.price.source) + " · <strong>Simulated, nothing sent.</strong>";
+      $("simGrid").innerHTML = sim.wallets.map((w) =>
+        `<div class="card wallet-card"><h3>${esc(w.label)}</h3>` +
+        `<p class="sub2">${w.lots.map((l) => Number(l.amount).toLocaleString() + " XLM @ " + money(l.costPerUnitUsd)).join(" · ")}</p>` +
+        (w.action === "harvest"
+          ? `<p style="margin:0;line-height:1.65">🤖 Would <strong>HARVEST</strong>: book <strong class="amber-t">${money(w.realisedLossUsd)}</strong> loss on ${Number(w.amountXlm).toLocaleString()} XLM (${(w.lossBps / 100).toFixed(1)}% below cost), est. benefit ${money(w.estBenefitUsd)} vs costs ${money(w.estCostUsd)}.` +
+            (w.scheduledRebuyAt ? `<br>Buyback scheduled <strong>${esc(w.scheduledRebuyAt.slice(0, 10))}</strong> (31-day mode); position sits in USDC until then.` : `<br>Coin bought straight back — position kept.`) + "</p>"
+          : `<p style="margin:0;line-height:1.65">🤖 Would <strong>SKIP</strong>: ${esc(w.reason)}</p>`) +
+        "</div>").join("");
+    } catch (e) {
+      $("simMeta").textContent = "Simulator unavailable right now: " + e.message;
+    }
+  }
+  function applyCountry() {
+    $("countryNote").textContent = COUNTRY_NOTES[selectedCountry()] || COUNTRY_NOTES.OTHER;
+    try { localStorage.setItem("lossbook-country", selectedCountry()); } catch {}
+    loadSimulator();
+    if (window.__demoPrice) {
+      const a = Number($("lotAmount").value), c = Number($("lotCost").value), d = $("lotDate").value;
+      if (a > 0 && c > 0 && d) previewLot(a, c, d);
+    }
+  }
+  try {
+    const savedCountry = localStorage.getItem("lossbook-country");
+    if (savedCountry && COUNTRY_NOTES[savedCountry]) $("countrySelect").value = savedCountry;
+  } catch {}
+  $("countrySelect").addEventListener("change", applyCountry);
+
+  // ---------- Wallet picker: desktop extensions + mobile WalletConnect ----------
+  let appConfig = null;
+  async function loadConfig() {
+    try {
+      appConfig = await (await fetch("/api/config")).json();
+      const wc = appConfig.walletConnect;
+      $("wcStatus").innerHTML = wc && wc.enabled
+        ? "Wallet picker: <strong>mobile app signing is ON</strong> (WalletConnect — Varial, Lobstr, xBull and other Stellar apps), plus desktop extensions (Varial, xBull, Lobstr, Albedo) and view-only address."
+        : "Wallet picker: desktop extensions (Varial, xBull, Lobstr, Albedo) work now. <strong>Mobile app signing (WalletConnect) needs one free Reown project ID</strong> added as a Railway variable — until then phones use view-only address mode. See docs/WALLETCONNECT.md.";
+    } catch { $("wcStatus").textContent = "Wallet picker: Varial, xBull, Lobstr, Albedo, WalletConnect mobile, or view-only address."; }
+    return appConfig;
+  }
+  function pickerOptions() {
+    const wcOn = Boolean(appConfig && appConfig.walletConnect && appConfig.walletConnect.enabled);
+    const opts = [
+      { id: "walletconnect", name: "📱 Mobile wallet app (WalletConnect)", desc: "Varial, Lobstr, xBull and other Stellar apps — scan QR or tap to open the app. Signs deposits from your phone.",
+        status: wcOn ? "READY" : "NEEDS SETUP", off: !wcOn },
+      { id: "varial", name: "Varial Wallet (formerly Freighter)", desc: "Desktop browser extension. The main Stellar wallet.",
+        status: window.freighterApi && !isMobile ? "DETECTED" : "DESKTOP", off: isMobile },
+      { id: "xbull", name: "xBull Wallet", desc: "Desktop extension / PWA wallet.",
+        status: window.xBullSDK ? "DETECTED" : "EXTENSION", off: isMobile && !window.xBullSDK },
+      { id: "lobstr", name: "Lobstr", desc: "Lobstr signer extension (desktop) or Lobstr app via WalletConnect.",
+        status: window.lobstrSignerExtensionApi ? "DETECTED" : "EXTENSION / APP", off: false },
+      { id: "albedo", name: "Albedo", desc: "Web wallet — opens Albedo in a popup to connect and sign. Works without an extension.",
+        status: "WEB", off: false },
+      { id: "viewonly", name: "👀 View-only address", desc: "Paste a testnet G… address. Balance, Friendbot and previews — cannot sign. Not a wallet connection.",
+        status: "NO SIGNING", off: true },
+    ];
+    // Device-appropriate ordering: phones get app signing first, desktops extensions first.
+    return isMobile ? opts : [opts[1], opts[2], opts[3], opts[4], opts[0], opts[5]];
+  }
+  function openPicker() {
+    $("wcQr").innerHTML = "";
+    $("pickerList").innerHTML = pickerOptions().map((o) =>
+      `<button type="button" class="picker-item" data-wallet="${o.id}"><span>${esc(o.name)}<small>${esc(o.desc)}</small></span><span class="st ${o.off ? "off" : ""}">${esc(o.status)}</span></button>`).join("");
+    document.querySelectorAll("[data-wallet]").forEach((el) =>
+      el.addEventListener("click", () => chooseWallet(el.dataset.wallet)));
+    $("pickerModal").hidden = false;
+    $("pickerClose").focus();
+  }
+  function closePicker() { $("pickerModal").hidden = true; }
+  $("pickerClose").addEventListener("click", closePicker);
+  $("pickerModal").addEventListener("click", (e) => { if (e.target === $("pickerModal")) closePicker(); });
+
+  function setConnected(address, provider) {
+    wallet.address = address; wallet.network = "TESTNET";
+    wallet.passphrase = TESTNET_PASSPHRASE; wallet.viewOnly = false; wallet.provider = provider;
+    closePicker(); renderWallet();
+    document.getElementById("wallet").scrollIntoView({ behavior: "smooth" });
+    walletMsg("✅ Connected via " + esc(provider) + " on Stellar testnet. Signing stays in your wallet.", "ok");
+    toast("✅ Connected on Stellar testnet.", "ok");
+  }
+  async function chooseWallet(id) {
+    try {
+      if (id === "viewonly") {
+        closePicker();
+        document.getElementById("wallet").scrollIntoView({ behavior: "smooth" });
+        setTimeout(() => $("viewOnlyAddr").focus(), 450);
+        toast("View-only mode: paste a testnet G… address. This cannot sign.", "", 7000);
+        return;
+      }
+      if (id === "varial") { closePicker(); await connectWallet(); wallet.provider = "Varial Wallet"; return; }
+      if (id === "walletconnect") { await connectWalletConnect(); return; }
+      if (id === "xbull") { await connectXbull(); return; }
+      if (id === "lobstr") { await connectLobstr(); return; }
+      if (id === "albedo") { await connectAlbedo(); return; }
+    } catch (e) {
+      toast("Connect failed: " + e.message, "err", 10000);
+      walletMsg("Connect failed: " + esc(e.message), "err");
+    }
+  }
+  async function connectXbull() {
+    if (!window.xBullSDK) throw new Error("xBull extension not detected in this browser. Install xBull, or use WalletConnect / Varial / Albedo.");
+    toast("Connecting to xBull…", "", 0);
+    await window.xBullSDK.connect({ canRequestPublicKey: true, canRequestSign: true });
+    const address = await window.xBullSDK.getPublicKey();
+    if (!address) throw new Error("xBull returned no address. Unlock xBull and retry.");
+    setConnected(address, "xBull");
+  }
+  async function connectLobstr() {
+    if (!window.lobstrSignerExtensionApi) {
+      throw new Error("Lobstr extension not detected here. On a phone, choose Mobile wallet app (WalletConnect) and pick Lobstr; on desktop install the Lobstr signer extension.");
+    }
+    toast("Connecting to Lobstr…", "", 0);
+    const address = await window.lobstrSignerExtensionApi.getPublicKey();
+    if (!address) throw new Error("Lobstr returned no address. Unlock Lobstr and retry.");
+    setConnected(address, "Lobstr");
+  }
+  function albedoIntent(params) {
+    return new Promise((resolve, reject) => {
+      const qs = new URLSearchParams(params).toString();
+      const popup = window.open("https://albedo.link/intent?" + qs, "albedo", "width=480,height=720");
+      if (!popup) { reject(new Error("Popup blocked — allow popups for this site to use Albedo.")); return; }
+      const timer = setTimeout(() => { cleanup(); reject(new Error("Albedo did not respond. Complete the Albedo popup, then retry.")); }, 180000);
+      function onMsg(e) {
+        if (!e.data || !e.data.albedo) return;
+        cleanup();
+        if (e.data.albedo.error) reject(new Error(e.data.albedo.error.message || "Albedo declined."));
+        else resolve(e.data.albedo);
+      }
+      function cleanup() { clearTimeout(timer); window.removeEventListener("message", onMsg); }
+      window.addEventListener("message", onMsg);
+    });
+  }
+  async function connectAlbedo() {
+    toast("Opening Albedo… approve there to connect.", "", 0);
+    const res = await albedoIntent({ intent: "public_key" });
+    if (!res.pubkey) throw new Error("Albedo returned no address.");
+    setConnected(res.pubkey, "Albedo");
+  }
+  async function connectWalletConnect() {
+    if (!appConfig) await loadConfig();
+    const wc = appConfig && appConfig.walletConnect;
+    if (!wc || !wc.enabled || !wc.projectId) {
+      $("wcQr").innerHTML = "<div class='warn'>📱 <strong>Mobile app signing is wired but needs one free setup step:</strong> create a Reown project ID (2 minutes, free) and add it in Railway as <span class='mono'>REOWN_PROJECT_ID</span>, then redeploy. Exact steps: <span class='mono'>docs/WALLETCONNECT.md</span> in the repo. Until then, desktop extensions and view-only mode work.</div>";
+      toast("WalletConnect needs the free Reown project ID setup first — see the note in the picker.", "err", 10000);
+      return;
+    }
+    toast("Starting WalletConnect…", "", 0);
+    const mod = await import("https://esm.sh/@walletconnect/sign-client@2.17.0");
+    const SignClient = mod.default || mod.SignClient;
+    const client = await SignClient.init({
+      projectId: wc.projectId,
+      metadata: { name: "LossBook", description: "Books your crypto losses for tax. You keep the coin.", url: location.origin, icons: [] },
+    });
+    const { uri, approval } = await client.connect({
+      requiredNamespaces: { stellar: { chains: ["stellar:testnet"], methods: ["stellar_signXDR"], events: [] } },
+    });
+    if (uri) {
+      $("wcQr").innerHTML = "<div class='qr-box'><img alt='WalletConnect QR code' src='https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=" +
+        encodeURIComponent(uri) + "' /><p class='note'>Scan with Varial / Lobstr / xBull app, or <a href='" + esc(uri) + "'>tap to open your wallet app ↗</a></p></div>";
+      toast(isMobile ? "Tap the link to open your wallet app and approve." : "Scan the QR with your wallet app and approve.", "", 0);
+    }
+    const session = await withTimeout(approval(), 300000, "WalletConnect approval");
+    const accounts = (session.namespaces.stellar && session.namespaces.stellar.accounts) || [];
+    const address = accounts.length ? accounts[0].split(":").pop() : null;
+    if (!address) throw new Error("WalletConnect session returned no Stellar address. Make sure the app is on Testnet.");
+    wallet.wc = { client, topic: session.topic };
+    setConnected(address, "WalletConnect app");
+  }
+
+  /** Unified signing: whichever wallet connected signs the XDR. */
+  async function signWithWallet(xdr) {
+    if (wallet.viewOnly) throw new Error("View-only mode cannot sign. Connect a wallet first.");
+    if (wallet.provider === "WalletConnect app" && wallet.wc) {
+      toast("Approve the signature in your wallet app…", "", 0);
+      const res = await withTimeout(wallet.wc.client.request({
+        topic: wallet.wc.topic, chainId: "stellar:testnet",
+        request: { method: "stellar_signXDR", params: { xdr } },
+      }), 300000, "Wallet app signature");
+      const signed = typeof res === "string" ? res : (res.signedXDR || res.signedTxXdr);
+      if (!signed) throw new Error("Wallet app returned no signed transaction.");
+      return signed;
+    }
+    if (wallet.provider === "xBull" && window.xBullSDK) {
+      const res = await window.xBullSDK.signXDR(xdr, { networkPassphrase: TESTNET_PASSPHRASE, publicKey: wallet.address });
+      const signed = typeof res === "string" ? res : (res.signedXDR || res.signedTxXdr);
+      if (!signed) throw new Error("xBull returned no signed transaction.");
+      return signed;
+    }
+    if (wallet.provider === "Lobstr" && window.lobstrSignerExtensionApi) {
+      const signed = await window.lobstrSignerExtensionApi.signTransaction(xdr);
+      if (!signed) throw new Error("Lobstr returned no signed transaction.");
+      return signed;
+    }
+    if (wallet.provider === "Albedo") {
+      const res = await albedoIntent({ intent: "tx", xdr, network: "testnet", submit: "false", pubkey: wallet.address });
+      if (!res.signed_envelope_xdr) throw new Error("Albedo returned no signed transaction.");
+      return res.signed_envelope_xdr;
+    }
+    // Default: Varial Wallet (formerly Freighter) desktop extension.
+    if (!window.freighterApi) throw new Error("No signing wallet available. Reconnect via the wallet picker.");
+    const signed = await window.freighterApi.signTransaction(xdr, {
+      networkPassphrase: TESTNET_PASSPHRASE, address: wallet.address,
+    });
+    if (signed.error) throw new Error(signed.error.message || "Signing declined in Varial Wallet.");
+    return signed.signedTxXdr;
+  }
+
+  async function buildSignSubmit(path, body, label) {
+    walletMsg("Building " + label + " transaction…");
+    const buildRes = await fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    const build = await buildRes.json();
+    if (!buildRes.ok) throw new Error(build.error || ("Could not build " + label + "."));
+    walletMsg("Approve " + label + " in your wallet…");
+    const signedXdr = await signWithWallet(build.xdr);
+    walletMsg("Submitting to Stellar testnet…");
+    const subRes = await fetch("/api/deposit/submit", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ signedXdr }) });
+    const sub = await subRes.json();
+    if (!subRes.ok) throw new Error(sub.error || "Submission failed.");
+    return { build, sub };
+  }
+  $("pauseBtn").addEventListener("click", async () => {
+    const btn = $("pauseBtn"); btn.disabled = true;
+    try {
+      if (!wallet.address || wallet.viewOnly) throw new Error("Connect the vault owner wallet to pause/unpause. View-only cannot sign.");
+      const targetPaused = !window.__vaultPaused;
+      const { sub } = await buildSignSubmit("/api/vault/pause/build",
+        { address: wallet.address, paused: targetPaused, contractId: myVaultId() || undefined },
+        targetPaused ? "pause (kill switch)" : "unpause");
+      walletMsg("✅ Agent " + (targetPaused ? "paused — kill switch on" : "unpaused") + ". Tx: <a href=\"" + esc(sub.explorerUrl) + "\" target=\"_blank\" rel=\"noreferrer\">" + esc(sub.hash.slice(0, 12)) + "… ↗</a>", "ok");
+      await Promise.all([refreshVault(), load().catch(() => {})]);
+      renderMyVaultNote();
+    } catch (e) {
+      walletMsg("Pause failed: " + esc(e.message) + " Only the vault owner can pause — for the shared demo vault that is the project owner; create your own vault to control pause yourself.", "err");
+    } finally { btn.disabled = false; }
+  });
+  $("createVaultBtn").addEventListener("click", async () => {
+    const btn = $("createVaultBtn"); btn.disabled = true;
+    try {
+      if (!wallet.address || wallet.viewOnly) throw new Error("Connect a signing wallet first (desktop extension or mobile app). View-only cannot create a vault.");
+      const created = await buildSignSubmit("/api/vault/create/build", { address: wallet.address }, "create your vault");
+      const contractId = created.build.contractId;
+      walletMsg("Vault contract created. Now approve initialize (capped policy: max 100 XLM/harvest, ≥10% loss, agent permission)…");
+      await buildSignSubmit("/api/vault/initialize/build", { address: wallet.address, contractId }, "initialize your vault");
+      try { localStorage.setItem("lossbook-my-vault", contractId); } catch {}
+      walletMsg("🏦 Your vault is live: <a href=\"https://stellar.expert/explorer/testnet/contract/" + esc(contractId) + "\" target=\"_blank\" rel=\"noreferrer\">" + esc(contractId.slice(0, 8)) + "…" + esc(contractId.slice(-6)) + " ↗</a> You are the owner — deposits and pause now target your vault.", "ok");
+      toast("🏦 Your own vault is live on testnet.", "ok");
+      await Promise.all([refreshVault(), fetchWalletBalance(wallet.address)]);
+      renderMyVaultNote();
+    } catch (e) {
+      walletMsg("Create vault failed: " + esc(e.message), "err");
+    } finally { btn.disabled = false; }
+  });
+
+  // Lot preview respects country mode
+  const __previewLot = previewLot;
+  previewLot = function (amount, cost, date) {
+    __previewLot(amount, cost, date);
+    const c = selectedCountry();
+    if (["GB", "CA", "AU"].includes(c)) {
+      $("lotPreview").innerHTML += "<br>🌍 <strong>" + esc(COUNTRY_NOTES[c].split(":")[0]) + " 31-day mode:</strong> agent sells to USDC now and schedules the buyback 31 days later — position sits in USDC until then.";
+    } else {
+      $("lotPreview").innerHTML += "<br>🌍 <strong>Instant mode:</strong> sell and buy back straight away, coin kept.";
+    }
+  };
+
+  loadConfig();
+  applyCountry();
+
   // Detect Varial Wallet (formerly Freighter) on load; auto-show address if already allowed. Never blocks the page.
   (async () => {
     refreshVault();
     const notDetected = () => {
       $("walletHint").textContent = isMobile
-        ? "On a phone, Varial Wallet cannot connect in this browser — install the Varial app, copy your G… testnet address, and use view-only mode below, or open this page on a computer to sign."
-        : "Varial Wallet extension not detected. Install it, or use view-only mode below.";
+        ? "On a phone, tap Connect Wallet and pick Mobile wallet app (WalletConnect) to sign with Varial/Lobstr/xBull — or use view-only mode below."
+        : "No desktop extension detected. Tap Connect Wallet for the picker (extensions, Albedo, WalletConnect QR, view-only).";
       $("walletInstall").hidden = false;
     };
     if (!window.freighterApi || isMobile) { notDetected(); if (!window.freighterApi) return; }

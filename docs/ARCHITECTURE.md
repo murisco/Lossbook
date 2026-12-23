@@ -35,7 +35,7 @@
    unrealised PnL, booked losses, every agent run with reason and proof link,
    and a demo-run button.
 
-## Nigeria 2026 handling
+## Global country modes
 
 - FIFO is the default cost-matching method.
 - Digital-asset losses are ring-fenced: they offset digital-asset gains only.

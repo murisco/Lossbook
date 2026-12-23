@@ -1,8 +1,9 @@
 import type { HarvestDecision, Lot, Policy, PriceQuote } from "./types.ts";
+import { countryMode, scheduledRebuyAt } from "./countries.ts";
 
 /**
- * FIFO decision engine.
- * Lots are consumed first-in, first-out (Nigeria 2026 default cost method).
+ * FIFO decision engine (global country modes, see countries.ts).
+ * Lots are consumed first-in, first-out.
  * A harvest is booked only when: policy not paused/expired, loss clears the
  * threshold, and estimated tax benefit beats estimated swap costs.
  * This is an estimate for decision-making, not tax advice.
@@ -26,6 +27,9 @@ export function evaluateHarvest(
     estCostUsd: 0,
     lotsConsumed: [],
     newLot: null,
+    country: countryMode(policy.country).code,
+    rebuyMode: countryMode(policy.country).mode,
+    scheduledRebuyAt: null,
   };
 
   if (policy.paused) return { ...base, reason: "Policy paused by owner (kill switch)." };
@@ -86,12 +90,17 @@ export function evaluateHarvest(
     };
   }
 
+  const mode = countryMode(policy.country);
+  const dueAt = scheduledRebuyAt(now, mode);
   return {
     action: "harvest",
     reason:
       `FIFO lots down ${lossBps} bps (threshold ${policy.thresholdBps} bps); ` +
       `estimated benefit $${estBenefitUsd.toFixed(2)} beats estimated cost $${estCostUsd.toFixed(2)} ` +
-      `at $${quote.priceUsd} via ${quote.source}. Swap to USDC and straight back; position kept, loss booked.`,
+      `at $${quote.priceUsd} via ${quote.source}. ` +
+      (mode.mode === "instant"
+        ? `Swap to USDC and straight back (${mode.label} instant mode); position kept, loss booked.`
+        : `Sell to USDC now and schedule buyback for ${dueAt?.slice(0, 10)} (${mode.label} 31-day mode); loss booked.`),
     asset: policy.asset,
     amount,
     costBasisUsd,
@@ -101,19 +110,22 @@ export function evaluateHarvest(
     estBenefitUsd,
     estCostUsd,
     lotsConsumed: consumed,
-    newLot: {
+    newLot: mode.mode === "instant" ? {
       id: `lot-rebuy-${now.getTime()}`,
       asset: policy.asset,
       amount,
       costPerUnitUsd: quote.priceUsd,
       acquiredAt: now.toISOString(),
-    },
+    } : null,
+    country: mode.code,
+    rebuyMode: mode.mode,
+    scheduledRebuyAt: dueAt,
   };
 }
 
 /** Apply a harvest to the lot book: remove consumed FIFO amounts, add rebuy lot. */
 export function applyHarvest(lots: Lot[], decision: HarvestDecision): Lot[] {
-  if (decision.action !== "harvest" || !decision.newLot) return lots;
+  if (decision.action !== "harvest") return lots;
   const takeByLot = new Map(decision.lotsConsumed.map((c) => [c.lotId, c.amount]));
   const next: Lot[] = [];
   for (const lot of lots) {
@@ -121,7 +133,7 @@ export function applyHarvest(lots: Lot[], decision: HarvestDecision): Lot[] {
     const left = lot.amount - take;
     if (left > 1e-12) next.push({ ...lot, amount: left });
   }
-  next.push(decision.newLot);
+  if (decision.newLot) next.push(decision.newLot);
   return next;
 }
 

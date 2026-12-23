@@ -6,11 +6,21 @@ import { unrealised } from "../agent/src/fifo.ts";
 import { loadState } from "../agent/src/store.ts";
 import {
   WalletError,
+  buildCreateVaultXdr,
   buildDepositXdr,
+  buildInitializeVaultXdr,
+  buildPauseXdr,
   fundWithFriendbot,
+  readHoldings,
   readVault,
   submitSignedXdr,
+  SHARED_VAULT_OWNER,
+  VAULT_CONTRACT_ID,
 } from "./wallet.ts";
+import { COUNTRY_MODES, countryMode } from "../agent/src/countries.ts";
+import { chartData, explainRun, simulateSamples } from "../agent/src/insights.ts";
+import { liveSwapSettings } from "../agent/src/live-swap.ts";
+import { fetchPrice } from "../agent/src/price.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const port = Number(process.env.PORT ?? 4173);
@@ -57,7 +67,17 @@ const server = createServer(async (req, res) => {
         lastRunAt: state.lastRunAt ?? null,
         anchoredRuns: state.runs.filter((r) => r.proofTxHash).length,
       };
-      sendJson(res, 200, { ...state, price, unrealised: unrealised(state.lots, price), proof });
+      const settings = liveSwapSettings();
+      const today = new Date().toISOString().slice(0, 10);
+      const liveToday = state.runs.filter((r) => r.startedAt.slice(0, 10) === today && r.decision.action === "harvest" && r.swap?.mode === "live-testnet").length;
+      const budget = { liveToday, dailyCap: settings.dailyCap, maxSwapXlm: settings.maxSwapXlm, liveEnabled: settings.enabled };
+      sendJson(res, 200, {
+        ...state, price, unrealised: unrealised(state.lots, price), proof, budget,
+        chart: chartData(state.runs, state.missedRuns ?? 0),
+        explanation: explainRun(last, state.policy, budget),
+        countries: Object.values(COUNTRY_MODES),
+        country: countryMode(state.policy.country),
+      });
       return;
     }
     if (url.pathname === "/api/demo/run" && req.method === "POST") {
@@ -65,6 +85,32 @@ const server = createServer(async (req, res) => {
       const { runOnce } = await import("../agent/src/run-once.ts");
       const record = await runOnce("demo");
       sendJson(res, 200, record);
+      return;
+    }
+    if (url.pathname === "/api/config") {
+      // Public config only. A Reown/WalletConnect project ID is a public
+      // client identifier (allowlist origins in the Reown dashboard), not a secret.
+      const projectId = process.env.REOWN_PROJECT_ID ?? process.env.WALLETCONNECT_PROJECT_ID ?? null;
+      sendJson(res, 200, {
+        network: "testnet",
+        chainId: "stellar:testnet",
+        walletConnect: { enabled: Boolean(projectId), projectId },
+        vaultContractId: VAULT_CONTRACT_ID,
+        sharedVaultOwner: SHARED_VAULT_OWNER,
+        countries: Object.values(COUNTRY_MODES),
+      });
+      return;
+    }
+    if (url.pathname === "/api/simulate") {
+      const state = await loadState();
+      let price;
+      try { price = await fetchPrice(state.policy.asset); }
+      catch { price = state.runs.at(-1)?.price ?? { asset: "XLM", priceUsd: 0.26, source: "demo price (disclosed fallback)", fetchedAt: new Date().toISOString() }; }
+      sendJson(res, 200, simulateSamples(state.policy, price, countryMode(url.searchParams.get("country")).code));
+      return;
+    }
+    if (url.pathname === "/api/holdings" && req.method === "GET") {
+      sendJson(res, 200, await readHoldings(url.searchParams.get("address")));
       return;
     }
     // --- Wallet (Varial Wallet, formerly Freighter; testnet only) ---
@@ -83,7 +129,22 @@ const server = createServer(async (req, res) => {
       return;
     }
     if (url.pathname === "/api/vault" && req.method === "GET") {
-      sendJson(res, 200, await readVault());
+      sendJson(res, 200, await readVault(url.searchParams.get("contractId") ?? undefined));
+      return;
+    }
+    if (url.pathname === "/api/vault/pause/build" && req.method === "POST") {
+      const body = await readJsonBody(req);
+      sendJson(res, 200, await buildPauseXdr(body.address, body.paused === true, body.contractId));
+      return;
+    }
+    if (url.pathname === "/api/vault/create/build" && req.method === "POST") {
+      const body = await readJsonBody(req);
+      sendJson(res, 200, await buildCreateVaultXdr(body.address));
+      return;
+    }
+    if (url.pathname === "/api/vault/initialize/build" && req.method === "POST") {
+      const body = await readJsonBody(req);
+      sendJson(res, 200, await buildInitializeVaultXdr(body.address, body.contractId));
       return;
     }
     if (url.pathname === "/api/friendbot" && req.method === "POST") {
@@ -93,7 +154,7 @@ const server = createServer(async (req, res) => {
     }
     if (url.pathname === "/api/deposit/build" && req.method === "POST") {
       const body = await readJsonBody(req);
-      sendJson(res, 200, await buildDepositXdr(body.address, body.amount));
+      sendJson(res, 200, await buildDepositXdr(body.address, body.amount, body.contractId));
       return;
     }
     if (url.pathname === "/api/deposit/submit" && req.method === "POST") {

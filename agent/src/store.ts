@@ -1,7 +1,8 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { Lot, Policy, RunRecord } from "./types.ts";
+import type { Lot, Policy, RunRecord, ScheduledRebuy } from "./types.ts";
+import { countryMode } from "./countries.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 // On Railway, LOSSBOOK_DATA_DIR points at the persistent volume mount (/data)
@@ -20,6 +21,7 @@ export interface BookState {
   harvestedKeys: string[];
   lastRunAt: string | null;
   missedRuns: number;
+  scheduledRebuys: ScheduledRebuy[];
 }
 
 export function seedState(): BookState {
@@ -29,6 +31,7 @@ export function seedState(): BookState {
       { id: "lot-002", asset: "XLM", amount: 500, costPerUnitUsd: 0.38, acquiredAt: "2026-10-02" },
     ],
     policy: {
+      country: countryMode(process.env.LOSSBOOK_COUNTRY ?? "OTHER").code,
       asset: "XLM",
       maxPerHarvest: 1000,
       thresholdBps: 1000, // book only when down >= 10% vs cost
@@ -41,6 +44,7 @@ export function seedState(): BookState {
     harvestedKeys: [],
     lastRunAt: null,
     missedRuns: 0,
+    scheduledRebuys: [],
   };
 }
 
@@ -50,11 +54,13 @@ export async function loadState(): Promise<BookState> {
     const seed = seedState();
     return {
       lots: parsed.lots ?? seed.lots,
-      policy: parsed.policy ?? seed.policy,
+      policy: { ...(parsed.policy ?? seed.policy),
+        ...(process.env.LOSSBOOK_COUNTRY ? { country: countryMode(process.env.LOSSBOOK_COUNTRY).code } : {}) },
       runs: parsed.runs ?? [],
       harvestedKeys: parsed.harvestedKeys ?? [],
       lastRunAt: parsed.lastRunAt ?? parsed.runs?.at(-1)?.startedAt ?? null,
       missedRuns: parsed.missedRuns ?? 0,
+      scheduledRebuys: parsed.scheduledRebuys ?? [],
     };
   } catch {
     return seedState();
@@ -70,7 +76,7 @@ export async function saveState(state: BookState): Promise<void> {
 /** Tax-ready CSV: one row per booked harvest. Estimates only, not tax advice. */
 export function taxCsv(state: BookState): string {
   const header =
-    "run_id,date,asset,amount,cost_basis_usd,proceeds_usd,realised_loss_usd,loss_bps,price_usd,price_source,proof_tx_hash,method,note";
+    "run_id,date,asset,amount,cost_basis_usd,proceeds_usd,realised_loss_usd,loss_bps,price_usd,price_source,proof_tx_hash,method,country,rebuy_mode,scheduled_rebuy_at,note";
   const rows = state.runs
     .filter((r) => r.decision.action === "harvest")
     .map((r) => {
@@ -88,7 +94,10 @@ export function taxCsv(state: BookState): string {
         `"${r.price.source.replaceAll('"', '""')}"`,
         r.proofTxHash ?? "",
         "FIFO",
-        "Loss ring-fenced to digital-asset gains (Nigeria 2026); not tax advice",
+        d.country ?? state.policy.country ?? "OTHER",
+        d.rebuyMode ?? "instant",
+        d.scheduledRebuyAt ?? "",
+        `"${countryMode(d.country ?? state.policy.country).csvNote}"`,
       ];
       return cells.join(",");
     });

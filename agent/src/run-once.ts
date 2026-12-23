@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { applyHarvest, evaluateHarvest } from "./fifo.ts";
 import { fetchPrice } from "./price.ts";
 import { fetchAgentBalanceXlm, liveSwapSettings, planLiveSwap } from "./live-swap.ts";
-import { executeHarvestSwap, soroswapConfig } from "./soroswap.ts";
+import { executeHarvestSwap, executeSwapLeg, soroswapConfig } from "./soroswap.ts";
 import { anchorRunProof } from "./stellar.ts";
 import { loadState, saveState, taxCsvPath } from "./store.ts";
 import type { HarvestDecision, RunRecord } from "./types.ts";
@@ -26,6 +26,28 @@ export function harvestKey(decision: HarvestDecision): string | null {
 export async function runOnce(mode: "demo" | "live-testnet"): Promise<RunRecord> {
   const state = await loadState();
   const price = await fetchPrice(state.policy.asset);
+  // 31-day country modes: execute any scheduled buyback that is now due.
+  for (const due of state.scheduledRebuys.filter((r) => r.status === "scheduled" && r.dueAt <= new Date().toISOString())) {
+    try {
+      const cfg0 = soroswapConfig();
+      const settings0 = liveSwapSettings();
+      if (settings0.enabled && cfg0.apiKey && cfg0.assetOut && due.proceedsUsdc) {
+        const res = await executeSwapLeg(cfg0, { leg: "rebuy-only", amountUnits: due.proceedsUsdc });
+        due.rebuyTxHash = res.rebuyTxHash;
+        due.note = res.note;
+      } else {
+        due.note = "Scheduled buyback settled as disclosed simulation (live swap off or no proceeds recorded).";
+      }
+      due.status = "done";
+      state.lots.push({
+        id: `lot-rebuy-${due.id}`, asset: due.asset, amount: due.amountXlm,
+        costPerUnitUsd: price.priceUsd, acquiredAt: new Date().toISOString(),
+      });
+    } catch (err) {
+      due.status = "failed";
+      due.note = `Scheduled buyback failed, position still in USDC: ${(err as Error).message}`;
+    }
+  }
   let decision = evaluateHarvest(state.lots, state.policy, price);
   const key = harvestKey(decision);
   let swap: RunRecord["swap"] = null;
@@ -56,7 +78,9 @@ export async function runOnce(mode: "demo" | "live-testnet"): Promise<RunRecord>
       decision = { ...decision, action: "skip", reason: plan.reason, newLot: null };
     } else if (plan.action === "live") {
       try {
-        const result = await executeHarvestSwap(cfg, { amountUnits: plan.swapAmountXlm });
+        const result = decision.rebuyMode === "delayed-31d"
+          ? await executeSwapLeg(cfg, { leg: "sell-only", amountUnits: plan.swapAmountXlm })
+          : await executeHarvestSwap(cfg, { amountUnits: plan.swapAmountXlm });
         swap = {
           mode: result.mode,
           sellTxHash: result.sellTxHash,
@@ -109,6 +133,20 @@ export async function runOnce(mode: "demo" | "live-testnet"): Promise<RunRecord>
   }
 
   if (decision.action === "harvest" && key) state.harvestedKeys.push(key);
+  if (decision.action === "harvest" && decision.rebuyMode === "delayed-31d" && decision.scheduledRebuyAt) {
+    state.scheduledRebuys.push({
+      id: key ?? record.runId,
+      createdAt: record.startedAt,
+      dueAt: decision.scheduledRebuyAt,
+      asset: decision.asset,
+      amountXlm: decision.amount,
+      proceedsUsdc: decision.proceedsUsd,
+      country: decision.country ?? "OTHER",
+      status: "scheduled",
+      rebuyTxHash: null,
+      note: "31-day mode: sold to USDC, buyback scheduled. Position sits in USDC until due date.",
+    });
+  }
   state.lots = applyHarvest(state.lots, decision);
   state.runs.push(record);
   state.lastRunAt = record.startedAt;

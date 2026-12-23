@@ -44,10 +44,11 @@ autonomously on Stellar.
 - Soroban policy vault = a capped, revocable agent permission enforced
   on-chain, not a blank-cheque API key.
 - Fast, cheap Stellar swaps make small, frequent harvests economical.
-- Built for Nigeria's 2026 virtual-asset tax rules: FIFO is the default
-  cost method, swaps count as disposals, and digital-asset losses are
-  ring-fenced against digital-asset gains. The CSV carries method, price
-  source and proof tx per row.
+- Global country modes: Nigeria / United States / Other use instant
+  sell + buyback; United Kingdom / Canada / Australia use 31-day delayed
+  buyback with a scheduled rebuy record. Nigeria mode models FIFO with
+  losses ring-fenced against digital-asset gains. The CSV carries method,
+  country, rebuy mode, price source and proof tx per row. Not tax advice.
 
 **Try it (no real money, no keys)**
 
@@ -55,7 +56,7 @@ autonomously on Stellar.
 npm install
 npm run demo   # seeds a $120 loss on 1,000 XLM, agent harvests, proof anchored on testnet
 npm start      # dashboard + public proof page
-npm test       # 30 agent tests
+npm test       # 36 agent tests
 npm run agent  # 30-minute scheduler loop with missed-run detection
 ```
 
@@ -85,9 +86,17 @@ Honest notes: shared demo vault on Stellar testnet — deposits are real testnet
 | Proof-anchor tx (testnet) | _PLACEHOLDER — filled by `npm run demo` run_ |
 | Soroswap testnet sell / rebuy tx | ✅ Live 2026-12-23: 10 XLM → 1.1290183 USDC [sell](https://stellar.expert/explorer/testnet/tx/09fbf71ed3ab356c9e1d9e6ade2d593d2a08e33fb9fad6bdd7833f1adb9ba672) → 9.9400916 XLM [rebuy](https://stellar.expert/explorer/testnet/tx/dc18972b7cb2152a6454d81c0fb6ed7dc07c87ea250b4020bd52e691cdacac5d), both SUCCESS |
 | Agent runs / missed runs | _PLACEHOLDER — from scheduler proof log at submission_ |
-| Tests | Agent 30/30 (`npm test`); contract 3/3 (`cargo test`, soroban-sdk 25) |
+| Tests | Agent 36/36 (`npm test`); contract 3/3 (`cargo test`, soroban-sdk 25) |
 | Testnet owner account | `GDOQR27Q3H7AQ46PWCBPMIFA7ULWFPXWC55KBQV3RX6OT2NZMO2RNZJP` |
 | Testnet agent account | `GDH2636GEZKFSOU6MRDLTVE6DY3DE5NOMCGQT4X7OREZ5AS3YESQMRJF` |
+
+**Wallet connect (any preference):** one Connect button → picker with
+WalletConnect mobile app signing (Varial/Lobstr/xBull apps, env-gated on a
+free public Reown project ID — `docs/WALLETCONNECT.md`), desktop extensions
+(Varial/xBull/Lobstr), Albedo web wallet, and labelled view-only fallback.
+Unified signing for deposit/pause, auto-read holdings, per-user vault
+creation from the same WASM, no-wallet sample simulator, checks chart, and
+rules-based decision explanations with safety checks.
 
 ## Honest limitations
 
@@ -106,8 +115,8 @@ Honest notes: shared demo vault on Stellar testnet — deposits are real testnet
 - **Demo data:** seeded lots and the $0.30 demo price are disclosed.
 - **Tax:** LossBook records and estimates; it is not tax advice. Whether a
   booked loss is usable depends on jurisdiction, wash-sale/cooldown rules
-  and the user's gains. Nigeria-2026 handling is modelled from published
-  guidelines, not a ruling.
+  and the user's gains. Country modes are simplified models (instant vs
+  31-day rebuy), not rulings.
 - **Price/cost-basis trust:** lots are user-entered in this build; exchange
   import and on-chain cost-basis attestation are roadmap items.
 
@@ -116,7 +125,7 @@ Honest notes: shared demo vault on Stellar testnet — deposits are real testnet
 The product pattern — capped permission, autonomous periodic checks, public
 proof of every run — is inspired by Harvo (Solana), winner of the CoinGecko
 Long Tail AI Agents track. LossBook is fresh code built during this
-hackathon for Stellar/Soroban with Nigeria-2026 FIFO loss handling. No Harvo
+hackathon for Stellar/Soroban with global country modes. No Harvo
 code was used.
 
 ## Roadmap
@@ -128,4 +137,4 @@ assets on Stellar → mainnet with per-jurisdiction cooldown rules.
 - First unattended live Railway harvest 2026-12-23 14:45 UTC: First **unattended** live run on Railway 2026-12-23 14:45 UTC: agent harvested at disclosed demo price $0.26, capped slice 10 XLM sold ([sell tx](https://stellar.expert/explorer/testnet/tx/5429bb96a8eed7dce73082adf590e46db5d06961e2b7fe44b2790eb38bfca7f3)) and 9.9400907 XLM rebought ([rebuy tx](https://stellar.expert/explorer/testnet/tx/51b2821c54b5589bf3e10bb3c7b76a7df23410c5877d0a2752343ec933c95ade)), both SUCCESS; $40 loss booked on the 1,000 XLM lot, position kept.
 
 
-> **On a phone?** Install the **Varial Wallet app** (formerly Freighter), create a wallet, switch it to **Testnet**, copy your `G…` address, then paste it into the site's **view-only mode** to see its balance, fund it with Friendbot and preview purchase lots. Extensions cannot connect inside a phone browser, so signing a deposit needs the Varial Wallet extension in desktop Chrome/Firefox. Mobile signing via WalletConnect + the Varial mobile app is possible but needs a WalletConnect/Reown project ID (not yet wired).
+> **On a phone?** Tap Connect Wallet → Mobile wallet app (WalletConnect) and approve in Varial/Lobstr/xBull (Testnet). Needs the free Reown project ID in Railway (`docs/WALLETCONNECT.md`); desktop extensions, Albedo and view-only work without it.

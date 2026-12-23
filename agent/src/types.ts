@@ -7,6 +7,8 @@ export interface Lot {
 }
 
 export interface Policy {
+  /** Tax country mode code: NG | US | GB | CA | AU | OTHER (see countries.ts). */
+  country?: string;
   asset: string;
   maxPerHarvest: number; // units of asset
   thresholdBps: number; // min loss vs cost, basis points
@@ -36,6 +38,10 @@ export interface HarvestDecision {
   estCostUsd: number;
   lotsConsumed: { lotId: string; amount: number; costPerUnitUsd: number }[];
   newLot: Lot | null;
+  country?: string;
+  rebuyMode?: "instant" | "delayed-31d";
+  /** ISO date the delayed buyback becomes due (31-day modes); null if instant. */
+  scheduledRebuyAt?: string | null;
 }
 
 export interface RunRecord {
@@ -56,4 +62,18 @@ export interface RunRecord {
     swapAmountXlm?: number;
     note: string;
   } | null;
+}
+
+/** A delayed (31-day) buyback waiting to become due. */
+export interface ScheduledRebuy {
+  id: string;
+  createdAt: string;
+  dueAt: string;
+  asset: string;
+  amountXlm: number;
+  proceedsUsdc: number | null;
+  country: string;
+  status: "scheduled" | "done" | "failed";
+  rebuyTxHash?: string | null;
+  note?: string;
 }

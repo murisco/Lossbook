@@ -45,7 +45,7 @@ here instead of the simulated-swap note.
 **[1:05–1:20 — Honesty + close]**
 > "Testnet only, no real money, and this is not tax advice — LossBook
 > records the loss; your tax position is yours to confirm. It's built for
-> Nigeria's 2026 rules: FIFO lots, losses ring-fenced to digital-asset
+> Global country modes: instant buyback (NG/US/Other) vs 31-day delayed buyback (UK/CA/AU), FIFO lots
 > gains. Try it yourself: `npm run demo`. Book the loss. Keep the coin."
 
 Show: README proof table + repo URL [PLACEHOLDER].

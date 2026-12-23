@@ -8,6 +8,8 @@
 // signed XDR the wallet returns. No keys ever reach this server.
 import {
   Address,
+  Operation,
+  xdr,
   BASE_FEE,
   Contract,
   Networks,
@@ -70,9 +72,20 @@ export function stroopsToXlm(stroops: bigint): string {
 }
 
 const server = new rpc.Server(RPC_URL);
-const vault = new Contract(VAULT_CONTRACT_ID);
+export const VAULT_WASM_HASH = "3c0ae53ca0bfc15e01ec2d75b1f71b6b715c8b64bea222d17f9dbf3a381188e7";
+export const XLM_SAC = "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC";
+export const SHARED_VAULT_OWNER = "GDOQR27Q3H7AQ46PWCBPMIFA7ULWFPXWC55KBQV3RX6OT2NZMO2RNZJP";
+export const AGENT_PUBLIC = process.env.LOSSBOOK_AGENT_PUBLIC ?? "GDH2636GEZKFSOU6MRDLTVE6DY3DE5NOMCGQT4X7OREZ5AS3YESQMRJF";
 
-async function simulateRead(method: string) {
+export function validateContractId(value: unknown): string {
+  if (typeof value !== "string" || !StrKey.isValidContract(value)) {
+    throw new WalletError("Invalid contract ID: expected a C... Soroban contract on testnet.");
+  }
+  return value;
+}
+
+async function simulateRead(method: string, contractId: string = VAULT_CONTRACT_ID) {
+  const vault = new Contract(contractId);
   const account = await server.getAccount(SIM_SOURCE);
   const tx = new TransactionBuilder(account, {
     fee: BASE_FEE,
@@ -89,16 +102,17 @@ async function simulateRead(method: string) {
 }
 
 /** Live vault state read from Soroban testnet (balance, policy, receipts). */
-export async function readVault() {
+export async function readVault(contractId: string = VAULT_CONTRACT_ID) {
+  const cid = validateContractId(contractId);
   const [balance, policy, harvestCount, totalLoss, paused] = await Promise.all([
-    simulateRead("balance"),
-    simulateRead("policy"),
-    simulateRead("harvest_count"),
-    simulateRead("total_loss_booked"),
-    simulateRead("is_paused"),
+    simulateRead("balance", cid),
+    simulateRead("policy", cid),
+    simulateRead("harvest_count", cid),
+    simulateRead("total_loss_booked", cid),
+    simulateRead("is_paused", cid),
   ]);
   return {
-    contractId: VAULT_CONTRACT_ID,
+    contractId: cid,
     network: "testnet",
     balanceStroops: String(balance),
     balanceXlm: stroopsToXlm(BigInt(balance)),
@@ -114,7 +128,7 @@ export async function readVault() {
           expiry: Number(policy.expiry),
         }
       : null,
-    explorerUrl: `https://stellar.expert/explorer/testnet/contract/${VAULT_CONTRACT_ID}`,
+    explorerUrl: `https://stellar.expert/explorer/testnet/contract/${cid}`,
   };
 }
 
@@ -123,7 +137,9 @@ export async function readVault() {
  * connected wallet to sign in Varial Wallet. Source = user address, so the
  * wallet signature also satisfies the contract's from.require_auth().
  */
-export async function buildDepositXdr(address: unknown, amount: unknown) {
+export async function buildDepositXdr(address: unknown, amount: unknown, contractId: unknown = VAULT_CONTRACT_ID) {
+  const cid = validateContractId(contractId ?? VAULT_CONTRACT_ID);
+  const vault = new Contract(cid);
   const from = validateAddress(address);
   const stroops = parseAmountToStroops(amount);
   let account;
@@ -160,7 +176,7 @@ export async function buildDepositXdr(address: unknown, amount: unknown) {
   return {
     xdr: prepared.toXDR(),
     networkPassphrase: NETWORK_PASSPHRASE,
-    contractId: VAULT_CONTRACT_ID,
+    contractId: cid,
     amountXlm: stroopsToXlm(stroops),
     amountStroops: stroops.toString(),
   };
@@ -277,4 +293,107 @@ export async function fundWithFriendbot(
     explorerUrl: hash ? `https://stellar.expert/explorer/testnet/tx/${hash}` : null,
     message: "Friendbot sent free test XLM to your wallet.",
   };
+}
+
+/** Auto-read holdings (native XLM + trustlines) from Horizon testnet. */
+export async function readHoldings(address: unknown, fetchImpl: FetchLike = fetch) {
+  const addr = validateAddress(address);
+  const res = await fetchImpl(`${HORIZON_URL}/accounts/${encodeURIComponent(addr)}`);
+  if (res.status === 404) {
+    return { address: addr, funded: false, holdings: [], message: "Account not funded on testnet yet — use Friendbot." };
+  }
+  if (!res.ok) throw new WalletError(`Horizon holdings read failed: HTTP ${res.status}`, 502);
+  const j = (await res.json()) as { balances?: Record<string, unknown>[] };
+  const { parseHoldings } = await import("../agent/src/insights.ts");
+  return { address: addr, funded: true, holdings: parseHoldings(j) };
+}
+
+async function buildInvokeXdr(address: unknown, contractId: string, method: string, args: xdr.ScVal[] = []) {
+  const from = validateAddress(address);
+  let account;
+  try { account = await server.getAccount(from); }
+  catch { throw new WalletError("Account not found on Stellar testnet. Fund it first, then retry.", 404); }
+  const contract = new Contract(contractId);
+  const tx = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: NETWORK_PASSPHRASE })
+    .addOperation(contract.call(method, ...args))
+    .setTimeout(180)
+    .build();
+  try {
+    const prepared = await server.prepareTransaction(tx);
+    return { xdr: prepared.toXDR(), networkPassphrase: NETWORK_PASSPHRASE, contractId, method };
+  } catch (err) {
+    throw new WalletError(
+      `${method} simulation failed — only the vault owner can do this, and the vault must exist. (${(err as Error).message})`, 502);
+  }
+}
+
+/** Owner kill switch: pause / unpause the vault (wallet-signed). */
+export async function buildPauseXdr(address: unknown, paused: boolean, contractId: unknown = VAULT_CONTRACT_ID) {
+  const cid = validateContractId(contractId ?? VAULT_CONTRACT_ID);
+  if (cid === VAULT_CONTRACT_ID && validateAddress(address) !== SHARED_VAULT_OWNER) {
+    throw new WalletError(
+      "Only the vault owner can pause. This is the shared demo vault (owner-only pause) — create your own vault to control pause yourself.", 403);
+  }
+  return buildInvokeXdr(address, cid, paused ? "pause" : "unpause");
+}
+
+/**
+ * Per-user vault, step 1: create a fresh LossBook vault contract from the
+ * already-uploaded WASM hash. User signs; server submits. The new contract
+ * ID is derived deterministically from deployer + salt and returned so the
+ * browser can store it and run step 2 (initialize).
+ */
+export async function buildCreateVaultXdr(address: unknown) {
+  const from = validateAddress(address);
+  let account;
+  try { account = await server.getAccount(from); }
+  catch { throw new WalletError("Account not found on Stellar testnet. Fund it first (Friendbot), then retry.", 404); }
+  const salt = Buffer.from(crypto.getRandomValues(new Uint8Array(32)));
+  const op = Operation.createCustomContract({
+    address: new Address(from),
+    wasmHash: Buffer.from(VAULT_WASM_HASH, "hex"),
+    salt,
+  });
+  const tx = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: NETWORK_PASSPHRASE })
+    .addOperation(op)
+    .setTimeout(180)
+    .build();
+  let prepared;
+  let simulatedId: string | null = null;
+  try {
+    const sim = await server.simulateTransaction(tx);
+    if (!rpc.Api.isSimulationError(sim) && sim.result?.retval) {
+      const v = scValToNative(sim.result.retval);
+      if (typeof v === "string" && StrKey.isValidContract(v)) simulatedId = v;
+    }
+    prepared = await server.prepareTransaction(tx);
+  }
+  catch (err) { throw new WalletError(`Create-vault simulation failed: ${(err as Error).message}`, 502); }
+  // Deterministic contract ID for deployer+salt (same derivation the network uses).
+  const { hash } = await import("@stellar/stellar-sdk");
+  const preimage = xdr.HashIdPreimage.envelopeTypeContractId(
+    new xdr.HashIdPreimageContractId({
+      networkId: hash(Buffer.from(NETWORK_PASSPHRASE)),
+      contractIdPreimage: xdr.ContractIdPreimage.contractIdPreimageFromAddress(
+        new xdr.ContractIdPreimageFromAddress({ address: new Address(from).toScAddress(), salt }),
+      ),
+    }),
+  );
+  const contractId = simulatedId ?? StrKey.encodeContract(hash(preimage.toXDR()));
+  return { xdr: prepared.toXDR(), networkPassphrase: NETWORK_PASSPHRASE, contractId, wasmHash: VAULT_WASM_HASH };
+}
+
+/** Per-user vault, step 2: initialize with owner = user, capped agent policy. */
+export async function buildInitializeVaultXdr(address: unknown, contractId: unknown) {
+  const owner = validateAddress(address);
+  const cid = validateContractId(contractId);
+  const expiry = Math.floor(Date.now() / 1000) + 180 * 86_400;
+  return buildInvokeXdr(owner, cid, "initialize", [
+    new Address(owner).toScVal(),
+    new Address(XLM_SAC).toScVal(),
+    new Address(AGENT_PUBLIC).toScVal(),
+    nativeToScVal(100n * 10_000_000n, { type: "i128" }), // max 100 XLM / harvest
+    nativeToScVal(1000, { type: "u32" }), // >=10% loss threshold
+    nativeToScVal(BigInt(expiry), { type: "u64" }),
+  ]);
 }
