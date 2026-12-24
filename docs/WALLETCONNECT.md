@@ -2,9 +2,9 @@
 
 LossBook's wallet picker supports every preference:
 
-- **Desktop extensions:** Varial Wallet (formerly Freighter), xBull, Lobstr signer extension
+- **Browser wallet:** extension/injected wallet detected in the browser
 - **Web wallet:** Albedo (popup, no extension)
-- **Mobile apps:** WalletConnect — Varial, Lobstr, xBull and other Stellar apps sign deposits/pause from the phone (QR on desktop, deep-link tap on mobile)
+- **WalletConnect:** Varial, Lobstr, xBull and other Stellar wallet apps (Open wallet app on phone, QR on desktop)
 - **Fallback:** view-only address paste (balance/Friendbot/preview, clearly labelled, cannot sign)
 
 Everything except mobile-app signing works with zero setup. WalletConnect
@@ -22,7 +22,7 @@ secret; you allowlist your site's origin in the dashboard).
    - Name: `REOWN_PROJECT_ID`
    - Value: paste the project ID
 6. Click **Add**, then **Deploy** when Railway prompts.
-7. Open the live site on your iPhone → **Connect Wallet** → **Mobile wallet app (WalletConnect)** → tap to open Varial (set to **Testnet**) → approve. Then deposit 1 test XLM and approve the signature in the app.
+7. Open the live site on your iPhone → **Connect Wallet** → **WalletConnect** → **Open wallet app** (wallet set to **Testnet**) → approve. Then deposit 1 test XLM and approve the signature in the app.
 
 Notes:
 
@@ -32,4 +32,4 @@ Notes:
   app must be switched to Testnet or approval/signing will fail with a
   clear error on the site.
 - If the variable is absent, the picker shows an honest "needs setup" state
-  and desktop/view-only flows keep working.
+  and Browser wallet/view-only flows keep working.
