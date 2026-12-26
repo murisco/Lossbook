@@ -808,7 +808,7 @@
   function wcDeepLinks(uri) {
     const enc = encodeURIComponent(uri);
     return [
-      { id: "varial", label: "Open wallet app", href: "freighterwallet://wc?uri=" + enc },
+      { id: "varial", label: "Open wallet app", href: "freighterwallet://wc-redirect?uri=" + enc },
       { id: "lobstr", label: "Open Lobstr", href: "lobstr://wc?uri=" + enc },
     ];
   }
@@ -1356,19 +1356,28 @@
       if (!uri) throw new Error("WalletConnect returned no link. Try again.");
       const links = wcDeepLinks(uri);
       const buttons = links.map((l, i) =>
-        "<a class='btn " + (i === 0 ? "btn-primary" : "btn-ghost") + "' href='" + esc(l.href) + "'>" + esc(l.label) + "</a>").join("");
+        "<a class='btn wc-open " + (i === 0 ? "btn-primary" : "btn-ghost") + "' href='" + esc(l.href) + "'>" + esc(l.label) + "</a>").join("");
       wcPanel("<div class='wc-panel'><h4>WalletConnect</h4>" +
         "<p>Open your wallet app and approve on <strong>Testnet</strong>." +
         (isMobile ? "" : " Or scan the QR code with your wallet app.") + "</p>" +
         buttons +
+        "<p id='wcHint' hidden><strong>Didn't open?</strong> Use Copy link below — it always works.</p>" +
         (isMobile ? "" : "<img alt='WalletConnect QR code' src='https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=" +
           encodeURIComponent(uri) + "' />") +
-        "<button type='button' class='btn btn-ghost' id='wcCopy'>Copy link</button>" +
+        "<button type='button' class='btn btn-primary' id='wcCopy'>Copy link</button>" +
+        "<p><strong>If the button doesn't open your app:</strong><br>" +
+        "1. Tap <strong>Copy link</strong> above.<br>" +
+        "2. Open your wallet app and tap the <strong>scan / WalletConnect</strong> icon.<br>" +
+        "3. Choose <strong>Paste a WalletConnect URI</strong>, paste, and approve on <strong>Testnet</strong>.<br>" +
+        "Then come back to this tab.</p>" +
         "<div class='spin' aria-hidden='true'></div><p>Waiting for approval…</p></div>");
+      document.querySelectorAll(".wc-open").forEach((a) => a.addEventListener("click", () => {
+        setTimeout(() => { const h = $("wcHint"); if (h && !document.hidden) h.hidden = false; }, 3000);
+      }));
       const copyBtn = $("wcCopy");
       if (copyBtn) copyBtn.addEventListener("click", async () => {
-        try { await navigator.clipboard.writeText(uri); toast("Link copied — paste it in your wallet app.", "ok", 8000); }
-        catch { toast("Copy failed — use the Open wallet app button.", "err", 8000); }
+        try { await navigator.clipboard.writeText(uri); toast("Link copied — open your wallet app, tap scan/WalletConnect, paste it there.", "ok", 10000); }
+        catch { toast("Copy failed — long-press the link in your wallet scanner instead.", "err", 8000); }
       });
       const session = await withTimeout(approval(), 300000, "WalletConnect approval");
       const accounts = (session.namespaces.stellar && session.namespaces.stellar.accounts) || [];

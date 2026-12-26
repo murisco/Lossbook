@@ -69,7 +69,7 @@ test("deep links: Open wallet app / Open Lobstr, app schemes, never bare wc:", (
   const uri = "wc:abc@2?relay-protocol=irn&symKey=deadbeef";
   const links = api.wcDeepLinks(uri);
   assert.equal(links[0].label, "Open wallet app");
-  assert.equal(links[0].href, "freighterwallet://wc?uri=" + encodeURIComponent(uri));
+  assert.equal(links[0].href, "freighterwallet://wc-redirect?uri=" + encodeURIComponent(uri));
   assert.equal(links[1].label, "Open Lobstr");
   assert.equal(links[1].href, "lobstr://wc?uri=" + encodeURIComponent(uri));
   assert.ok(links.every((l: any) => !l.href.startsWith("wc:")));
