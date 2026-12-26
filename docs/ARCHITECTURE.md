@@ -3,9 +3,9 @@
 ## Components
 
 1. **Soroban vault** (`contracts/lossbook-vault`)
-   - Owner deposits the asset token (SAC) into the vault.
+   - Depositors fund the asset token (SAC); each deposit is credited to its sender in a per-depositor ledger (`depositor_balance` / `withdraw_own`, works while paused, cannot exceed own credit).
    - Policy = one capped permission: agent address, max amount per harvest,
-     minimum loss threshold (bps), expiry. Owner can pause or withdraw anytime.
+     minimum loss threshold (bps), expiry. Owner can pause and withdraw only own credit plus unallocated funds — never another depositor's credit.
    - `record_harvest` is agent-only and enforces pause/expiry/cap/balance on-chain,
      stores a receipt, and emits an event. Swap execution is performed by the
      agent through a venue adapter (Soroswap); the vault is the enforcement and
@@ -47,7 +47,7 @@
 ## Security boundaries
 
 - Testnet only in this build; no mainnet spend.
-- Agent key can only call the capped harvest function; owner pause/withdraw
+- Agent key can only call the capped harvest function; owner pause, depositor self-withdraw
   always available. Agent secret lives in env/secret store, never in git.
 - Demo keys are generated in memory, Friendbot-funded, never printed/committed.
 - Price failures fail closed: no valid price, no action.

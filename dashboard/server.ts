@@ -10,6 +10,7 @@ import {
   buildDepositXdr,
   buildInitializeVaultXdr,
   buildPauseXdr,
+  buildWithdrawXdr,
   fundWithFriendbot,
   readHoldings,
   readVault,
@@ -135,7 +136,7 @@ const server = createServer(async (req, res) => {
       return;
     }
     if (url.pathname === "/api/vault" && req.method === "GET") {
-      sendJson(res, 200, await readVault(url.searchParams.get("contractId") ?? undefined));
+      sendJson(res, 200, await readVault(url.searchParams.get("contractId") ?? undefined, url.searchParams.get("address") ?? undefined));
       return;
     }
     if (url.pathname === "/api/vault/pause/build" && req.method === "POST") {
@@ -161,6 +162,11 @@ const server = createServer(async (req, res) => {
     if (url.pathname === "/api/deposit/build" && req.method === "POST") {
       const body = await readJsonBody(req);
       sendJson(res, 200, await buildDepositXdr(body.address, body.amount, body.contractId));
+      return;
+    }
+    if (url.pathname === "/api/withdraw/build" && req.method === "POST") {
+      const body = await readJsonBody(req);
+      sendJson(res, 200, await buildWithdrawXdr(body.address, body.amount, body.contractId));
       return;
     }
     if (url.pathname === "/api/deposit/submit" && req.method === "POST") {

@@ -372,7 +372,7 @@
         <a href="#simulate">Simulator</a>
         <a href="#portfolio">Portfolio</a>
         <a href="#onchain">On-chain proof</a>
-        <a href="https://stellar.expert/explorer/testnet/contract/CBUURFXOXQDRN5TMCSCYN3RY53DDBGQXXB6MOGSQXSEWXQCKAFPJCFOF" target="_blank" rel="noreferrer">Contract ↗</a>
+        <a href="https://stellar.expert/explorer/testnet/contract/CAZEX3YVY2UM3ETHTVMPUQIALCAKQKH4MFYXL2IPITRDYSOABSLM7ESI" target="_blank" rel="noreferrer">Contract ↗</a>
         <a href="https://github.com/murisco/Lossbook" target="_blank" rel="noreferrer">GitHub ↗</a>
         <a href="/api/tax.csv" download>Download tax CSV</a>
       </nav>
@@ -429,7 +429,7 @@
         <div><span>Max per harvest</span><b id="policyMax">—</b></div>
         <div><span>Loss threshold</span><b id="policyThreshold">—</b></div>
         <div><span>Permission expires</span><b id="policyExpiry">—</b></div>
-        <div><span>Kill switch</span><b>Owner pause / withdraw anytime</b></div>
+        <div><span>Kill switch</span><b>Owner pause · withdraw your own anytime</b></div>
         <div><span>Vault balance (on-chain)</span><b>100 XLM deposited</b></div>
       </div>
     </aside>
@@ -456,7 +456,7 @@
       <div class="guide-step"><div class="n">6</div><h3>Check the proof</h3>
         <p>Scroll to the <a href="#runs">agent run log</a> and <a href="#onchain">on-chain proof</a>: <span class="mono">live-testnet</span> sell + rebuy hashes, the vault contract, and the downloadable tax-ready CSV.</p></div>
     </div>
-    <div class="warn guide-notes">Honest notes: this is a <strong>shared demo vault</strong> on Stellar testnet — deposits are real testnet transactions but withdraw is owner-only by contract design, so deposit small test amounts only, never real funds. The book uses a <strong>disclosed demo XLM price</strong> (shown in the portfolio panel); live Soroswap testnet swaps are capped at 10 XLM per harvest. Estimates only — <strong>not tax advice</strong>.</div>
+    <div class="warn guide-notes">Honest notes: this is a <strong>shared demo vault</strong> on Stellar testnet — every deposit is credited to your address on-chain and <strong>you can withdraw your own deposit yourself anytime</strong>, even while paused. Testnet only, never real funds. The book uses a <strong>disclosed demo XLM price</strong> (shown in the portfolio panel); live Soroswap testnet swaps are capped at 10 XLM per harvest. Estimates only — <strong>not tax advice</strong>.</div>
   </section>
 
   <!-- Wallet -->
@@ -511,6 +511,14 @@
             </div>
             <button class="btn btn-primary" id="depositBtn" type="submit" style="width:100%;justify-content:center">Deposit via connected wallet</button>
           </form>
+          <div class="bal" style="margin-top:14px"><div class="label">Your deposit in vault</div><div class="num" id="yourDeposit">—</div><div class="sub">Credited to your address on-chain · withdrawable by you anytime</div></div>
+          <form id="withdrawForm" style="margin-top:14px">
+            <div class="field">
+              <label for="withdrawAmount">Withdraw your test XLM back to your wallet</label>
+              <input id="withdrawAmount" type="number" inputmode="decimal" min="0.0000001" max="1000" step="any" placeholder="e.g. 10" required />
+            </div>
+            <button class="btn btn-ghost" id="withdrawBtn" type="submit" style="width:100%;justify-content:center">Withdraw my deposit</button>
+          </form>
           <div class="warn" id="viewOnlyNote" hidden>👀 <strong>View-only mode.</strong> You can check the balance, fund this address with Friendbot and preview purchase lots. Depositing needs a connected wallet — WalletConnect or browser wallet.</div>
           <div class="ctl-row">
             <button class="btn btn-ghost" id="pauseBtn" type="button">⏸ Pause agent (owner)</button>
@@ -518,7 +526,7 @@
           </div>
           <p class="note" id="budgetNote">Budget: checking live-harvest usage…</p>
           <p class="note" id="myVaultNote"></p>
-          <p class="note">Honest demo note: the shared hackathon vault is testnet-only and withdraw is owner-only, so deposit small test amounts only, never real funds. “Create my vault” deploys your own vault from the same WASM — you are its owner, with pause/withdraw control.</p>
+          <p class="note">Your deposit is credited to your address on-chain — withdraw your own test XLM yourself anytime below, even while paused. Nobody, including the vault owner, can withdraw your credit. “Create my vault” deploys your own vault from the same WASM — you are its owner, with pause control.</p>
         </div>
         <p class="wallet-msg" id="walletMsg" role="status" aria-live="polite"></p>
       </div>
@@ -655,12 +663,12 @@
     <div class="proof-grid">
       <div class="card">
         <h3>Vault contract</h3>
-        <div class="kv"><span>Contract ID</span><b class="mono"><a href="https://stellar.expert/explorer/testnet/contract/CBUURFXOXQDRN5TMCSCYN3RY53DDBGQXXB6MOGSQXSEWXQCKAFPJCFOF" target="_blank" rel="noreferrer">CBUURFXO…JCFOF ↗</a></b></div>
+        <div class="kv"><span>Contract ID</span><b class="mono"><a href="https://stellar.expert/explorer/testnet/contract/CAZEX3YVY2UM3ETHTVMPUQIALCAKQKH4MFYXL2IPITRDYSOABSLM7ESI" target="_blank" rel="noreferrer">CAZEX3YV…M7ESI ↗</a></b></div>
         <div class="kv"><span>Network</span><b>Stellar testnet (Soroban)</b></div>
         <div class="kv"><span>Deposited</span><b>100 XLM</b></div>
         <div class="kv"><span>Harvest receipts on-chain</span><b>1 (receipt #0, verified)</b></div>
         <div class="kv"><span>Policy caps</span><b>Max 100 XLM / harvest · ≥10% loss · expiry set</b></div>
-        <div class="kv"><span>Tests</span><b>52/52 agent · 3/3 contract</b></div>
+        <div class="kv"><span>Tests</span><b>53/53 agent · 4/4 contract</b></div>
       </div>
       <div class="card">
         <h3>Transactions</h3>
@@ -687,7 +695,7 @@
       <div>
         <ul>
           <li><a href="https://github.com/murisco/Lossbook" target="_blank" rel="noreferrer">GitHub repository ↗</a></li>
-          <li><a href="https://stellar.expert/explorer/testnet/contract/CBUURFXOXQDRN5TMCSCYN3RY53DDBGQXXB6MOGSQXSEWXQCKAFPJCFOF" target="_blank" rel="noreferrer">Vault contract on Stellar Expert ↗</a></li>
+          <li><a href="https://stellar.expert/explorer/testnet/contract/CAZEX3YVY2UM3ETHTVMPUQIALCAKQKH4MFYXL2IPITRDYSOABSLM7ESI" target="_blank" rel="noreferrer">Vault contract on Stellar Expert ↗</a></li>
           <li><a href="#runs">Public agent log</a></li>
           <li><a href="#how">How it works</a></li>
         </ul>
@@ -1074,10 +1082,12 @@
   }
   async function refreshVault() {
     try {
-      const mv = myVaultId(); const v = await (await fetch("/api/vault" + (mv ? "?contractId=" + encodeURIComponent(mv) : ""))).json(); window.__vaultPaused = Boolean(v.paused);
+      const mv = myVaultId(); const qs = new URLSearchParams(); if (mv) qs.set("contractId", mv); if (wallet.address) qs.set("address", wallet.address);
+      const v = await (await fetch("/api/vault?" + qs.toString())).json(); window.__vaultPaused = Boolean(v.paused);
       if (v.error) throw new Error(v.error);
       $("vaultBal").textContent = Number(v.balanceXlm).toLocaleString(undefined, { maximumFractionDigits: 4 }) + " XLM";
       $("vaultBalSub").textContent = v.harvestCount + " harvest receipt(s) · cap " + v.policy.maxPerHarvestXlm + " XLM · ≥" + (v.policy.thresholdBps / 100) + "% loss" + (v.paused ? " · PAUSED" : "");
+      if ($("yourDeposit")) $("yourDeposit").textContent = v.yourDepositXlm == null ? "—" : Number(v.yourDepositXlm).toLocaleString(undefined, { maximumFractionDigits: 4 }) + " XLM";
     } catch (e) { $("vaultBal").textContent = "—"; $("vaultBalSub").textContent = "vault read failed: " + e.message; }
   }
   function renderWallet() {
@@ -1101,6 +1111,8 @@
     $("wrongNet").hidden = onTestnet || wallet.viewOnly;
     $("viewOnlyNote").hidden = !wallet.viewOnly;
     $("depositBtn").disabled = !onTestnet || wallet.viewOnly;
+    $("withdrawBtn").disabled = !onTestnet || wallet.viewOnly;
+    $("withdrawBtn").textContent = wallet.viewOnly ? "Withdraw needs a connected wallet" : "Withdraw my deposit";
     $("depositBtn").textContent = wallet.viewOnly ? "Deposit needs a connected wallet" : "Deposit via connected wallet";
     $("friendbotBtn").disabled = !onTestnet;
     $("walletExplorer").href = "https://stellar.expert/explorer/testnet/account/" + wallet.address;
@@ -1262,6 +1274,40 @@
       await Promise.all([fetchWalletBalance(wallet.address), refreshVault(), load().catch(() => {})]);
     } catch (err) {
       announceResult("Deposit failed: " + esc(err.message), "Deposit failed: " + err.message, "err");
+    } finally { btn.disabled = wallet.viewOnly || wallet.passphrase !== TESTNET_PASSPHRASE; }
+  });
+
+
+  $("withdrawForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = $("withdrawBtn");
+    const amount = $("withdrawAmount").value;
+    btn.disabled = true;
+    try {
+      if (!wallet.address) throw new Error("Connect Wallet first.");
+      if (wallet.viewOnly) throw new Error("View-only mode cannot sign. Connect the wallet that deposited.");
+      if (wallet.passphrase !== TESTNET_PASSPHRASE) throw new Error("Switch your wallet to Testnet first.");
+      walletMsg("Building withdraw transaction…");
+      const buildRes = await fetch("/api/withdraw/build", {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ address: wallet.address, amount, contractId: myVaultId() || undefined }),
+      });
+      const build = await buildRes.json();
+      if (!buildRes.ok) throw new Error(build.error || "Could not build withdraw — amount may exceed your deposit.");
+      walletMsg("Approve the withdraw in your wallet…");
+      const signedXdr = await signWithWallet(build.xdr);
+      walletMsg("Submitting to Stellar testnet…");
+      const subRes = await fetch("/api/deposit/submit", {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ signedXdr }),
+      });
+      const sub = await subRes.json();
+      if (!subRes.ok) throw new Error(sub.error || "Submission failed.");
+      announceResult("✅ Withdrew " + esc(build.amountXlm) + " test XLM back to your wallet. Tx: <a href=\"" + esc(sub.explorerUrl) + "\" target=\"_blank\" rel=\"noreferrer\">" + esc(sub.hash.slice(0, 12)) + "… ↗</a> (" + esc(sub.status) + ")",
+        "✅ Withdrew " + build.amountXlm + " test XLM — SUCCESS", "ok");
+      await Promise.all([fetchWalletBalance(wallet.address), refreshVault(), load().catch(() => {})]);
+    } catch (err) {
+      announceResult("Withdraw failed: " + esc(err.message), "Withdraw failed: " + err.message, "err");
     } finally { btn.disabled = wallet.viewOnly || wallet.passphrase !== TESTNET_PASSPHRASE; }
   });
 

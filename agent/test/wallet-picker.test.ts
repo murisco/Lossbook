@@ -161,3 +161,12 @@ test("hamburger menu actually opens on phone: not hidden by mobile nav rule", ()
   const mainScript = html.indexOf('src="/freighter-api.js"');
   assert.ok(headerEnd > -1 && handler > headerEnd && handler < mainScript, "menu handler isolated from main script");
 });
+
+test("withdraw own deposit: per-depositor ledger UI, no trapped funds", () => {
+  assert.ok(html.includes('id="yourDeposit"') && html.includes("Your deposit in vault"));
+  assert.ok(html.includes('id="withdrawForm"') && html.includes('id="withdrawBtn"'));
+  assert.ok(html.includes('fetch("/api/withdraw/build"'));
+  assert.ok(html.includes("withdraw your own deposit yourself anytime") || html.includes("Withdraw my deposit"));
+  assert.ok(!html.includes("withdraw is owner-only"), "trapped-funds warning must be gone");
+  assert.ok(html.includes("CAZEX3YVY2UM3ETHTVMPUQIALCAKQKH4MFYXL2IPITRDYSOABSLM7ESI"), "v2 vault linked");
+});

@@ -1,0 +1,11 @@
+{
+  "network": "testnet",
+  "migratedAt": "2026-12-26T11:45:55.705Z",
+  "oldVault": "CBUURFXOXQDRN5TMCSCYN3RY53DDBGQXXB6MOGSQXSEWXQCKAFPJCFOF",
+  "oldBalanceStroops": "1100000000",
+  "withdrawTx": "a29f119f981ebd0a7380446ec3dc53dab51cddd7f3d740836c3c178bad9d509d",
+  "returnedTo": "GBSUXCSJBWAAXXTLNJ52YHW4UJ7M3YNIV6UAT6S33MF7P7ASG35KRIAN",
+  "returnedXlm": "10",
+  "returnTx": "66087991052cc2122977448da87d3bae056a7da11b0b51cbbba284ccbc636e5a",
+  "originalDepositTx": "96fd6a306bb75ca5134739289a2bd3d2a139f3ec3ddcf7227ae65c00341c33ba"
+}

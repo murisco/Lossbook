@@ -1,9 +1,12 @@
 #![no_std]
 //! LossBook vault: one capped permission for a tax-loss-harvesting agent.
 //!
-//! The owner deposits an asset token and sets a policy (agent, max amount per
-//! harvest, minimum loss threshold in bps, expiry). The agent may only record
-//! harvests inside those caps; the owner can pause or withdraw at any time.
+//! Depositors fund an asset token and the owner sets a policy (agent, max
+//! amount per harvest, minimum loss threshold in bps, expiry). Every deposit
+//! is credited to its sender in a per-depositor ledger, and each depositor
+//! can withdraw their own balance at any time (including while paused).
+//! The agent may only record harvests inside those caps; the owner can pause
+//! and withdraw only the owner's own credit plus any unallocated funds.
 //! Swap execution happens through the agent's venue adapter (Soroswap); this
 //! contract is the on-chain enforcement + receipt layer.
 
@@ -41,6 +44,8 @@ enum DataKey {
     Paused,
     HarvestCount,
     TotalLossBooked,
+    TotalDeposits,
+    Deposit(Address),
     Receipt(u64),
 }
 
@@ -88,6 +93,7 @@ impl LossBookVault {
         env.storage().instance().set(&DataKey::Paused, &false);
         env.storage().instance().set(&DataKey::HarvestCount, &0u64);
         env.storage().instance().set(&DataKey::TotalLossBooked, &0i128);
+        env.storage().instance().set(&DataKey::TotalDeposits, &0i128);
         env.events().publish((symbol_short!("init"),), owner);
         Ok(())
     }
@@ -104,25 +110,106 @@ impl LossBookVault {
             &env.current_contract_address(),
             &amount,
         );
+        let credited = Self::depositor_balance(env.clone(), from.clone());
+        env.storage()
+            .persistent()
+            .set(&DataKey::Deposit(from), &(credited + amount));
+        let total: i128 = env
+            .storage()
+            .instance()
+            .get(&DataKey::TotalDeposits)
+            .unwrap_or(0);
+        env.storage()
+            .instance()
+            .set(&DataKey::TotalDeposits, &(total + amount));
         env.events().publish((symbol_short!("deposit"),), amount);
         Ok(())
     }
 
-    /// Owner can always withdraw, including while paused (kill switch safety).
+    /// Any depositor can withdraw their own credited balance at any time,
+    /// including while paused. Nobody can touch another depositor's credit.
+    pub fn withdraw_own(env: Env, from: Address, amount: i128) -> Result<(), Error> {
+        Self::require_initialized(&env)?;
+        if amount <= 0 {
+            return Err(Error::InvalidAmount);
+        }
+        from.require_auth();
+        let credited = Self::depositor_balance(env.clone(), from.clone());
+        if amount > credited {
+            return Err(Error::InsufficientBalance);
+        }
+        Self::debit_deposit(&env, &from, amount);
+        let token_addr: Address = env.storage().instance().get(&DataKey::Token).unwrap();
+        token::Client::new(&env, &token_addr).transfer(
+            &env.current_contract_address(),
+            &from,
+            &amount,
+        );
+        env.events().publish((symbol_short!("withdraw"),), amount);
+        Ok(())
+    }
+
+    /// Owner withdrawal is limited to the owner's own credited deposits plus
+    /// unallocated funds (tokens sent directly to the contract outside
+    /// `deposit`). It can never take another depositor's credit.
     pub fn withdraw(env: Env, amount: i128) -> Result<(), Error> {
         let owner = Self::require_initialized(&env)?;
         if amount <= 0 {
             return Err(Error::InvalidAmount);
         }
         owner.require_auth();
-        let token_addr: Address = env.storage().instance().get(&DataKey::Token).unwrap();
-        let client = token::Client::new(&env, &token_addr);
-        if client.balance(&env.current_contract_address()) < amount {
+        let own = Self::depositor_balance(env.clone(), owner.clone());
+        let unallocated = Self::unallocated_balance(env.clone());
+        if amount > own + unallocated {
             return Err(Error::InsufficientBalance);
         }
-        client.transfer(&env.current_contract_address(), &owner, &amount);
+        let debit = if amount < own { amount } else { own };
+        if debit > 0 {
+            Self::debit_deposit(&env, &owner, debit);
+        }
+        let token_addr: Address = env.storage().instance().get(&DataKey::Token).unwrap();
+        token::Client::new(&env, &token_addr).transfer(
+            &env.current_contract_address(),
+            &owner,
+            &amount,
+        );
         env.events().publish((symbol_short!("withdraw"),), amount);
         Ok(())
+    }
+
+    pub fn depositor_balance(env: Env, who: Address) -> i128 {
+        env.storage()
+            .persistent()
+            .get(&DataKey::Deposit(who))
+            .unwrap_or(0)
+    }
+
+    pub fn total_deposits(env: Env) -> i128 {
+        env.storage()
+            .instance()
+            .get(&DataKey::TotalDeposits)
+            .unwrap_or(0)
+    }
+
+    /// Contract balance not credited to any depositor.
+    pub fn unallocated_balance(env: Env) -> i128 {
+        let excess = Self::balance(env.clone()) - Self::total_deposits(env);
+        if excess > 0 { excess } else { 0 }
+    }
+
+    fn debit_deposit(env: &Env, who: &Address, amount: i128) {
+        let credited = Self::depositor_balance(env.clone(), who.clone());
+        env.storage()
+            .persistent()
+            .set(&DataKey::Deposit(who.clone()), &(credited - amount));
+        let total: i128 = env
+            .storage()
+            .instance()
+            .get(&DataKey::TotalDeposits)
+            .unwrap_or(0);
+        env.storage()
+            .instance()
+            .set(&DataKey::TotalDeposits, &(total - amount));
     }
 
     pub fn set_policy(
@@ -320,5 +407,31 @@ mod test {
         assert!(client
             .try_record_harvest(&agent, &10, &3, &1, &1, &symbol_short!("x"))
             .is_err());
+    }
+    #[test]
+    fn every_depositor_withdraws_only_their_own() {
+        let (env, client, owner, _agent, token_addr) = setup();
+        let alice = Address::generate(&env);
+        let bob = Address::generate(&env);
+        let sac = StellarAssetClient::new(&env, &token_addr);
+        sac.mint(&alice, &2_000);
+        sac.mint(&bob, &3_000);
+        client.deposit(&alice, &700);
+        client.deposit(&bob, &900);
+        assert_eq!(client.depositor_balance(&owner), 5_000);
+        assert_eq!(client.depositor_balance(&alice), 700);
+        assert_eq!(client.total_deposits(), 6_600);
+        // Cannot exceed own credit, even though vault holds more.
+        assert!(client.try_withdraw_own(&alice, &701).is_err());
+        // Owner cannot take depositors' money.
+        assert!(client.try_withdraw(&5_001).is_err());
+        client.pause();
+        // Withdrawals still work while paused.
+        client.withdraw_own(&alice, &700);
+        assert_eq!(client.depositor_balance(&alice), 0);
+        assert_eq!(client.balance(), 5_900);
+        client.withdraw_own(&bob, &400);
+        assert_eq!(client.depositor_balance(&bob), 500);
+        assert_eq!(client.total_deposits(), 5_500);
     }
 }

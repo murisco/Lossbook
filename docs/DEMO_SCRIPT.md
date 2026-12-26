@@ -29,3 +29,6 @@ Try it in 2 minutes on the live site. Book the loss. Keep the coin."
 
 Checklist: fresh refresh, numbers match site, no secrets on screen,
 say testnet + demo price out loud, captions on, under 90 seconds.
+
+
+Withdraw proof: show **Your deposit in vault** credited to your address and **Withdraw my deposit** — any depositor takes their own test XLM back themselves, even while paused. Vault v2 `CAZEX3YV…M7ESI`.

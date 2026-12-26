@@ -218,6 +218,11 @@ const receipt = await read(
   vault.call("receipt", nativeToScVal(0n, { type: "u64" })),
 );
 const policy = await read("policy", vault.call("policy"));
+const ownerDeposit = await read(
+  "depositor_balance(owner)",
+  vault.call("depositor_balance", addr(owner.publicKey())),
+);
+const totalDeposits = await read("total_deposits", vault.call("total_deposits"));
 
 const deployment = {
   network: "testnet",
@@ -238,6 +243,8 @@ const deployment = {
   verification: {
     balanceStroops: balance.toString(),
     harvestCount: harvestCount.toString(),
+    ownerDepositStroops: ownerDeposit.toString(),
+    totalDepositsStroops: totalDeposits.toString(),
     totalLossBooked: totalLoss.toString(),
     receipt: JSON.parse(
       JSON.stringify(receipt, (_, v) =>

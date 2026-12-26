@@ -11,14 +11,16 @@ You sign one capped permission. Every 30 minutes LossBook compares what you paid
 | Item | Value |
 |---|---|
 | Agent proof (live) | **157 checks, 4 harvests, $220 losses booked, 0 missed** as of 2026-12-26 12:04 WAT — verify at [`/api/state`](https://lossbook-production.up.railway.app/api/state); refresh at submission |
-| Soroban vault (testnet) | [`CBUURFXOXQDRN5TMCSCYN3RY53DDBGQXXB6MOGSQXSEWXQCKAFPJCFOF`](https://stellar.expert/explorer/testnet/contract/CBUURFXOXQDRN5TMCSCYN3RY53DDBGQXXB6MOGSQXSEWXQCKAFPJCFOF) — deployed 2026-12-23, WASM `3c0ae53c…188e7` |
-| Vault deploy txs | upload [`dd417a7d…`](https://stellar.expert/explorer/testnet/tx/dd417a7de4443953aa42096388ea160716d83c8a1ce3b23e2917202a7d77d6ee) · create [`dbb5f243…`](https://stellar.expert/explorer/testnet/tx/dbb5f243ead2069738d0314e50fe964da42b5b6ae054fe01cdb31e6685816287) · initialize [`3ec1e941…`](https://stellar.expert/explorer/testnet/tx/3ec1e94155cd9290251ca7da701e3861adda2fbebce2d51e43280c2cc068b210) · deposit 100 XLM [`20a95403…`](https://stellar.expert/explorer/testnet/tx/20a9540380f069d3a3deb549eccaf30d793b28fda7a7c0b26502f240499079a0) |
-| On-chain harvest receipt | `record_harvest` [`19e68863…`](https://stellar.expert/explorer/testnet/tx/19e68863e1a058edfeb69ff4966aba1beee03c7a6ecd28b07c78693bd05fcdae) — receipt #0, harvest_count 1 |
+| Soroban vault v2 (testnet, current) | [`CAZEX3YVY2UM3ETHTVMPUQIALCAKQKH4MFYXL2IPITRDYSOABSLM7ESI`](https://stellar.expert/explorer/testnet/contract/CAZEX3YVY2UM3ETHTVMPUQIALCAKQKH4MFYXL2IPITRDYSOABSLM7ESI) — deployed 2026-12-26, WASM `35b5e317…832f2`; **per-depositor ledger: withdraw your own deposit yourself anytime** |
+| Vault v1 (historical) | [`CBUURFXOXQDRN5TMCSCYN3RY53DDBGQXXB6MOGSQXSEWXQCKAFPJCFOF`](https://stellar.expert/explorer/testnet/contract/CBUURFXOXQDRN5TMCSCYN3RY53DDBGQXXB6MOGSQXSEWXQCKAFPJCFOF) — 2026-12-23, owner-only withdraw flaw found in user testing, emptied in migration (see below) |
+| Vault v2 deploy txs | upload [`b72d7c3d…`](https://stellar.expert/explorer/testnet/tx/b72d7c3d39017278fd57e6bd79689559e5b396a3ccc8bb018f4fc07ea4b74820) · create [`aa064e7d…`](https://stellar.expert/explorer/testnet/tx/aa064e7dc5ba61cce8aa29dcaed45063b1b010100f3d82c7af44d5cda4e235ed) · initialize [`c82a4a8d…`](https://stellar.expert/explorer/testnet/tx/c82a4a8d5854e29b66e9617b501998502938904888f235ab31f60d5d1d510e2c) · deposit 100 XLM [`5a302751…`](https://stellar.expert/explorer/testnet/tx/5a3027512abe3f9375771255a747e001c575bc989553e33c8445c1b5d1b133c5) |
+| V1→v2 migration | Old vault emptied [`a29f119f…`](https://stellar.expert/explorer/testnet/tx/a29f119f981ebd0a7380446ec3dc53dab51cddd7f3d740836c3c178bad9d509d); user 10 test XLM returned to depositor wallet [`66087991…`](https://stellar.expert/explorer/testnet/tx/66087991052cc2122977448da87d3bae056a7da11b0b51cbbba284ccbc636e5a) |
+| On-chain harvest receipt | `record_harvest` v2 [`d2cafbcb…`](https://stellar.expert/explorer/testnet/tx/d2cafbcb9ef00d674fee30885c610a6b92997b6244b865f2a13dc32e367af473) — receipt #0, harvest_count 1 (v1 receipt [`19e68863…`](https://stellar.expert/explorer/testnet/tx/19e68863e1a058edfeb69ff4966aba1beee03c7a6ecd28b07c78693bd05fcdae) historical) |
 | Live Soroswap round-trip | 10 XLM → 1.1290183 USDC ([sell](https://stellar.expert/explorer/testnet/tx/09fbf71ed3ab356c9e1d9e6ade2d593d2a08e33fb9fad6bdd7833f1adb9ba672)) → 9.9400916 XLM ([rebuy](https://stellar.expert/explorer/testnet/tx/dc18972b7cb2152a6454d81c0fb6ed7dc07c87ea250b4020bd52e691cdacac5d)), both SUCCESS |
 | First unattended harvest | 2026-12-23 14:45 UTC, agent alone: capped 10 XLM slice sold ([tx](https://stellar.expert/explorer/testnet/tx/5429bb96a8eed7dce73082adf590e46db5d06961e2b7fe44b2790eb38bfca7f3)), 9.9400907 XLM rebought ([tx](https://stellar.expert/explorer/testnet/tx/51b2821c54b5589bf3e10bb3c7b76a7df23410c5877d0a2752343ec933c95ade)); $40 loss booked, position kept |
 | Phone-proven wallet flow | 2026-12-26 inside Varial app browser: Connect Wallet → WalletConnect → deposit **10 test XLM SUCCESS** (tx `96fd6a306bb7…`) |
 | Tax CSV | Downloadable live: [`/api/tax.csv`](https://lossbook-production.up.railway.app/api/tax.csv) |
-| Tests | Agent/dashboard **52/52** (`npm test`) · Contract **3/3** (`cargo test`) |
+| Tests | Agent/dashboard **53/53** (`npm test`) · Contract **4/4** (`cargo test`) |
 
 ## Try it in 2 minutes (no real money)
 
@@ -29,7 +31,7 @@ You sign one capped permission. Every 30 minutes LossBook compares what you paid
 5. Add a purchase lot (e.g. 100 XLM at $0.42) — see HARVEST/SKIP preview.
 6. Deposit **1–10 test XLM**, sign in your wallet, get a tx hash. Check run log + CSV.
 
-Shared demo vault: withdraw is owner-only, deposit small test amounts only. **Create my vault** deploys your own vault where you are owner.
+Shared demo vault credits every deposit to your address — **withdraw your own deposit yourself anytime** (even while paused); nobody can take your credit. **Create my vault** deploys your own vault where you also own pause.
 
 ## The problem
 
@@ -37,7 +39,7 @@ Crypto holders sitting on unrealised losses pay more tax than they need to. Book
 
 ## How it works
 
-1. **Deposit + one capped permission.** Funds sit in a Soroban vault; policy caps asset, max per harvest, minimum loss threshold, expiry, owner pause/withdraw anytime.
+1. **Deposit + one capped permission.** Funds sit in a Soroban vault; policy caps asset, max per harvest, minimum loss threshold, expiry, owner pause; each depositor withdraws only their own credited balance anytime.
 2. **FIFO lots + country modes.** Nigeria / US / Other: instant sell + buyback. UK / Canada / Australia: 31-day delayed buyback. Nigeria losses modelled ring-fenced to digital-asset gains.
 3. **Agent checks every 30 minutes**, price source shown for every number.
 4. **Harvest only when worth it** — estimated benefit must beat fees + slippage and clear threshold.
@@ -51,7 +53,8 @@ Crypto holders sitting on unrealised losses pay more tax than they need to. Book
 - **30-minute autonomous agent** — unattended live testnet harvests via Soroswap, hard caps (10 XLM/swap, 4/day, kill switch, fail-closed)
 - **Global country modes** — instant vs 31-day rebuy, per-country CSV notes
 - **Any-wallet connect** — WalletConnect apps (Varial/Lobstr/xBull), browser extension, Albedo, labelled view-only fallback; phone + desktop
-- **Create my vault** — per-user vault from same WASM, you own pause/withdraw
+- **Per-depositor ledger + withdraw own** — deposit credited to your address; withdraw yourself anytime, owner cannot touch your credit
+- **Create my vault** — per-user vault from same WASM, you own pause
 - **No-wallet simulator, checks chart, decision explanation** with safety checks
 - **Holdings auto-read** from Horizon, Friendbot funding, live vault state
 - **Tax-ready CSV download** + public run log with explorer links
@@ -82,7 +85,7 @@ Run log + tax CSV persisted (Railway volume)
 
 - **Testnet submission, no real funds.** Mainnet not launched (gated roadmap below)
 - **Disclosed demo price** ($0.26) drives seeded lots; live swaps are real testnet transactions
-- **Shared demo vault** withdraw owner-only; per-user vault is the product path
+- **Shared demo vault** is testnet demo book; deposits are self-withdrawable, per-user vault is the product path
 - Swap executes from agent account with vault receipt; **swap directly from user vault** is next hardening
 - Lots user-entered; exchange/CoinGecko cost import is roadmap
 - Records and estimates only — **not tax advice**; usability depends on jurisdiction
@@ -94,7 +97,7 @@ npm install
 npm run demo:dry   # offline demo harvest
 npm start          # dashboard at http://localhost:4173
 npm run agent      # 30-minute scheduler
-npm test           # 46 tests
+npm test           # 53 tests
 ```
 
 Env vars (names only, see `.env.example`): `STELLAR_NETWORK`, `STELLAR_HORIZON_URL`, `STELLAR_RPC_URL`, `LOSSBOOK_VAULT_CONTRACT_ID`, `LOSSBOOK_AGENT_PUBLIC`, `LOSSBOOK_AGENT_SECRET`, `SOROSWAP_API_KEY`, `SOROSWAP_ASSET_IN/OUT`, `LOSSBOOK_LIVE_SWAP`, `LOSSBOOK_MAX_SWAP_XLM`, `LOSSBOOK_MAX_LIVE_HARVESTS_PER_DAY`, `LOSSBOOK_COUNTRY`, `REOWN_PROJECT_ID`, `LOSSBOOK_DATA_DIR`, `PORT`. Never commit values.

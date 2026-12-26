@@ -23,7 +23,7 @@ import {
 
 export const VAULT_CONTRACT_ID =
   process.env.LOSSBOOK_VAULT_CONTRACT_ID ??
-  "CBUURFXOXQDRN5TMCSCYN3RY53DDBGQXXB6MOGSQXSEWXQCKAFPJCFOF";
+  "CAZEX3YVY2UM3ETHTVMPUQIALCAKQKH4MFYXL2IPITRDYSOABSLM7ESI";
 export const RPC_URL = "https://soroban-testnet.stellar.org";
 export const HORIZON_URL = "https://horizon-testnet.stellar.org";
 export const NETWORK_PASSPHRASE = Networks.TESTNET;
@@ -72,7 +72,7 @@ export function stroopsToXlm(stroops: bigint): string {
 }
 
 const server = new rpc.Server(RPC_URL);
-export const VAULT_WASM_HASH = "3c0ae53ca0bfc15e01ec2d75b1f71b6b715c8b64bea222d17f9dbf3a381188e7";
+export const VAULT_WASM_HASH = "35b5e3172b7cebd9e7f7fb1c95098f6dde01269e575d4a9d9cdf166a757832f2";
 export const XLM_SAC = "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC";
 export const SHARED_VAULT_OWNER = "GDOQR27Q3H7AQ46PWCBPMIFA7ULWFPXWC55KBQV3RX6OT2NZMO2RNZJP";
 export const AGENT_PUBLIC = process.env.LOSSBOOK_AGENT_PUBLIC ?? "GDH2636GEZKFSOU6MRDLTVE6DY3DE5NOMCGQT4X7OREZ5AS3YESQMRJF";
@@ -84,14 +84,14 @@ export function validateContractId(value: unknown): string {
   return value;
 }
 
-async function simulateRead(method: string, contractId: string = VAULT_CONTRACT_ID) {
+async function simulateRead(method: string, contractId: string = VAULT_CONTRACT_ID, args: xdr.ScVal[] = []) {
   const vault = new Contract(contractId);
   const account = await server.getAccount(SIM_SOURCE);
   const tx = new TransactionBuilder(account, {
     fee: BASE_FEE,
     networkPassphrase: NETWORK_PASSPHRASE,
   })
-    .addOperation(vault.call(method))
+    .addOperation(vault.call(method, ...args))
     .setTimeout(60)
     .build();
   const sim = await server.simulateTransaction(tx);
@@ -102,14 +102,16 @@ async function simulateRead(method: string, contractId: string = VAULT_CONTRACT_
 }
 
 /** Live vault state read from Soroban testnet (balance, policy, receipts). */
-export async function readVault(contractId: string = VAULT_CONTRACT_ID) {
+export async function readVault(contractId: string = VAULT_CONTRACT_ID, address?: unknown) {
   const cid = validateContractId(contractId);
-  const [balance, policy, harvestCount, totalLoss, paused] = await Promise.all([
+  const who = address ? validateAddress(address) : null;
+  const [balance, policy, harvestCount, totalLoss, paused, yourDeposit] = await Promise.all([
     simulateRead("balance", cid),
     simulateRead("policy", cid),
     simulateRead("harvest_count", cid),
     simulateRead("total_loss_booked", cid),
     simulateRead("is_paused", cid),
+    who ? simulateRead("depositor_balance", cid, [new Address(who).toScVal()]).catch(() => 0) : Promise.resolve(null),
   ]);
   return {
     contractId: cid,
@@ -119,6 +121,8 @@ export async function readVault(contractId: string = VAULT_CONTRACT_ID) {
     harvestCount: Number(harvestCount),
     totalLossBooked: String(totalLoss),
     paused: Boolean(paused),
+    yourDepositStroops: yourDeposit === null ? null : String(yourDeposit),
+    yourDepositXlm: yourDeposit === null ? null : stroopsToXlm(BigInt(yourDeposit)),
     policy: policy
       ? {
           agent: policy.agent,
@@ -323,7 +327,7 @@ async function buildInvokeXdr(address: unknown, contractId: string, method: stri
     return { xdr: prepared.toXDR(), networkPassphrase: NETWORK_PASSPHRASE, contractId, method };
   } catch (err) {
     throw new WalletError(
-      `${method} simulation failed — only the vault owner can do this, and the vault must exist. (${(err as Error).message})`, 502);
+      `${method} simulation failed — check the vault exists and you are allowed to do this (pause is owner-only; withdraw is limited to your own deposit). (${(err as Error).message})`, 502);
   }
 }
 
@@ -396,4 +400,16 @@ export async function buildInitializeVaultXdr(address: unknown, contractId: unkn
     nativeToScVal(1000, { type: "u32" }), // >=10% loss threshold
     nativeToScVal(BigInt(expiry), { type: "u64" }),
   ]);
+}
+
+/** Withdraw your own credited deposit (any depositor, even while paused). */
+export async function buildWithdrawXdr(address: unknown, amount: unknown, contractId: unknown = VAULT_CONTRACT_ID) {
+  const cid = validateContractId(contractId ?? VAULT_CONTRACT_ID);
+  const from = validateAddress(address);
+  const stroops = parseAmountToStroops(amount);
+  const result = await buildInvokeXdr(from, cid, "withdraw_own", [
+    new Address(from).toScVal(),
+    nativeToScVal(stroops, { type: "i128" }),
+  ]);
+  return { ...result, amountXlm: stroopsToXlm(stroops), amountStroops: stroops.toString() };
 }
