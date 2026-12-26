@@ -130,9 +130,7 @@ code was used.
 
 ## Roadmap
 
-Dashboard reading live contract state directly → continuous 30-min proof
-log → exchange lot import → tokenized/RWA assets on Stellar → mainnet
-with per-jurisdiction cooldown rules.
+Mainnet gated launch (~66 XLM budget, 10 XLM/swap + 1/day caps, real price, docs/MAINNET.md) → swap directly from user vault → CoinGecko/exchange cost import → custom smart account (no-deposit feel) → atomic round-trip → more assets/countries → notifications → audit → fee model (% of booked loss, success only).
 
 - First **unattended** live Railway harvest 2026-12-23 14:45 UTC: agent harvested at disclosed demo price $0.26, capped slice 10 XLM sold ([sell tx](https://stellar.expert/explorer/testnet/tx/5429bb96a8eed7dce73082adf590e46db5d06961e2b7fe44b2790eb38bfca7f3)) and 9.9400907 XLM rebought ([rebuy tx](https://stellar.expert/explorer/testnet/tx/51b2821c54b5589bf3e10bb3c7b76a7df23410c5877d0a2752343ec933c95ade)), both SUCCESS; $40 loss booked on the 1,000 XLM lot, position kept.
 
