@@ -8,6 +8,7 @@
 <meta property="og:title" content="LossBook on Stellar" />
 <meta property="og:description" content="Books your crypto losses for tax. You keep the coin." />
 <meta property="og:type" content="website" />
+<script>if('scrollRestoration' in history)history.scrollRestoration='manual';if(!location.hash)window.addEventListener('load',()=>window.scrollTo(0,0));</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2308121f'/%3E%3Cpath d='M18 14v30h24' stroke='%232ee6a8' stroke-width='7' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3Ccircle cx='45' cy='20' r='6' fill='%23ffb454'/%3E%3C/svg%3E" />
 <style>
   :root{
@@ -48,12 +49,16 @@
   .nav nav{margin-left:auto;display:flex;gap:22px;font-size:14.5px}
   .nav nav a{color:var(--muted);font-weight:600}
   .nav nav a:hover{color:var(--text);text-decoration:none}
-  .status{display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(46,230,168,.4);
-    background:rgba(46,230,168,.09);color:#b8f5dd;border-radius:999px;padding:7px 13px;
-    font-size:13px;font-weight:700;white-space:nowrap}
-  .dot{width:8px;height:8px;border-radius:50%;background:var(--teal);box-shadow:0 0 0 0 rgba(46,230,168,.7);animation:pulse 2.2s infinite}
-  @keyframes pulse{70%{box-shadow:0 0 0 8px rgba(46,230,168,0)}100%{box-shadow:0 0 0 0 rgba(46,230,168,0)}}
-  @media (prefers-reduced-motion:reduce){.dot{animation:none}html{scroll-behavior:auto}}
+  .nav-actions{margin-left:auto;display:flex;align-items:center;gap:10px;position:relative}
+  .menu-btn{width:44px;height:44px;flex:0 0 44px;display:grid;place-items:center;border-radius:12px;
+    background:rgba(148,197,255,.06);border:1px solid var(--line2);color:var(--text);cursor:pointer;padding:0}
+  .menu-btn:hover{background:rgba(148,197,255,.12)}
+  .menu-btn span{display:block;width:20px;height:2px;background:currentColor;border-radius:2px;margin:2.5px 0}
+  .site-menu{position:absolute;top:calc(100% + 10px);right:0;z-index:30;min-width:230px;padding:8px;
+    background:var(--panel2);border:1px solid var(--line2);border-radius:16px;box-shadow:var(--shadow)}
+  .site-menu a{display:block;padding:11px 13px;border-radius:10px;color:var(--text);font-weight:650;font-size:15px}
+  .site-menu a:hover{background:rgba(148,197,255,.09);text-decoration:none}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 
   /* Hero */
   .hero{display:grid;grid-template-columns:1.12fr .88fr;gap:44px;align-items:center;padding:64px 0 44px}
@@ -200,7 +205,7 @@
     .flow .arrow{transform:rotate(90deg);justify-self:center}
     .card{padding:20px}
     .table-card{padding:6px 16px 14px}
-    .status{font-size:12px;padding:6px 10px}
+    .nav{gap:10px}.wallet-btn{max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .brand small{display:none}
     section{padding-top:30px}
   }
@@ -325,11 +330,23 @@
       <svg width="38" height="38" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#0b1728" stroke="rgba(148,197,255,.35)"/><path d="M18 14v30h24" stroke="#2ee6a8" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="45" cy="20" r="6" fill="#ffb454"/></svg>
       <span>LossBook<small>On Stellar</small></span>
     </a>
-    <nav aria-label="Sections">
-      <a href="#try">Try it</a><a href="#simulate">Simulator</a><a href="#wallet">Wallet</a><a href="#proof">Proof</a><a href="#how">How it works</a><a href="#portfolio">Portfolio</a><a href="#runs">Agent log</a><a href="#onchain">On-chain</a>
-    </nav>
-    <button class="btn btn-primary wallet-btn" id="connectBtn" type="button">Connect Wallet</button>
-    <span class="status"><span class="dot" aria-hidden="true"></span>Agent live · Stellar testnet</span>
+    <div class="nav-actions">
+      <button class="btn btn-primary wallet-btn" id="connectBtn" type="button">Connect Wallet</button>
+      <button class="menu-btn" id="menuBtn" type="button" aria-label="Open menu" aria-haspopup="true" aria-expanded="false" aria-controls="siteMenu"><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span></button>
+      <nav class="site-menu" id="siteMenu" aria-label="Site menu" hidden>
+        <a href="#try">Try it</a>
+        <a href="#how">How it works</a>
+        <a href="#proof">Proof</a>
+        <a href="#runs">Agent log</a>
+        <a href="#wallet">Wallet</a>
+        <a href="#simulate">Simulator</a>
+        <a href="#portfolio">Portfolio</a>
+        <a href="#onchain">On-chain proof</a>
+        <a href="https://stellar.expert/explorer/testnet/contract/CBUURFXOXQDRN5TMCSCYN3RY53DDBGQXXB6MOGSQXSEWXQCKAFPJCFOF" target="_blank" rel="noreferrer">Contract ↗</a>
+        <a href="https://github.com/murisco/Lossbook" target="_blank" rel="noreferrer">GitHub ↗</a>
+        <a href="/api/tax.csv" download>Download tax CSV</a>
+      </nav>
+    </div>
   </div>
 </header>
 
@@ -343,8 +360,6 @@
       <div class="ctas">
         <button class="btn btn-primary" id="connectBtnHero" type="button">Connect Wallet</button>
         <button class="btn btn-ghost" id="run" type="button">▶&nbsp; Try demo run</button>
-        <a class="btn btn-ghost" href="https://stellar.expert/explorer/testnet/contract/CBUURFXOXQDRN5TMCSCYN3RY53DDBGQXXB6MOGSQXSEWXQCKAFPJCFOF" target="_blank" rel="noreferrer">View contract ↗</a>
-        <a class="btn btn-ghost" href="https://github.com/murisco/Lossbook" target="_blank" rel="noreferrer">GitHub ↗</a>
       </div>
       <div class="country-row">
         <label for="countrySelect">🌍 Where do you pay tax?</label>
@@ -602,7 +617,7 @@
         <div class="kv"><span>Deposited</span><b>100 XLM</b></div>
         <div class="kv"><span>Harvest receipts on-chain</span><b>1 (receipt #0, verified)</b></div>
         <div class="kv"><span>Policy caps</span><b>Max 100 XLM / harvest · ≥10% loss · expiry set</b></div>
-        <div class="kv"><span>Tests</span><b>46/46 agent · 3/3 contract</b></div>
+        <div class="kv"><span>Tests</span><b>47/47 agent · 3/3 contract</b></div>
       </div>
       <div class="card">
         <h3>Transactions</h3>
@@ -652,6 +667,12 @@
 <script src="/freighter-api.js"></script>
 <script>
   const $ = (id) => document.getElementById(id);
+  const menuBtn = $("menuBtn"), siteMenu = $("siteMenu");
+  function setMenu(open) { siteMenu.hidden = !open; menuBtn.setAttribute("aria-expanded", String(open)); menuBtn.setAttribute("aria-label", open ? "Close menu" : "Open menu"); }
+  menuBtn.addEventListener("click", (e) => { e.stopPropagation(); setMenu(siteMenu.hidden); });
+  siteMenu.addEventListener("click", () => setMenu(false));
+  document.addEventListener("click", (e) => { if (!siteMenu.hidden && !siteMenu.contains(e.target)) setMenu(false); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !siteMenu.hidden) { setMenu(false); menuBtn.focus(); } });
   const money = (n) => (n < 0 ? "-$" : "$") + Math.abs(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
   const fmtTime = (iso) => iso ? iso.slice(0, 19).replace("T", " ") : "—";

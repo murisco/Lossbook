@@ -112,3 +112,13 @@ test("connected state copy: headings/intro switch, no connect prompt when connec
   // disconnected resets copy
   assert.match(html, /if \(!connected\) \{[\s\S]*?walletCardTitle"\)\.textContent = "Connect wallet";/);
 });
+
+test("nav UX: hamburger menu, no agent pill, hero clean, refresh to top", () => {
+  assert.ok(html.includes('id="menuBtn"') && html.includes('aria-expanded="false"') && html.includes('id="siteMenu"'));
+  for (const item of ["Try it", "How it works", "Proof", "Agent log", "Wallet", "Simulator", "Contract ↗", "GitHub ↗", "Download tax CSV"]) assert.ok(html.includes(item), item);
+  assert.ok(!html.includes("Agent live · Stellar testnet"));
+  assert.ok(!html.includes(">View contract ↗</a>"));
+  assert.ok(html.includes("history.scrollRestoration='manual'"));
+  assert.ok(html.includes("if(!location.hash)"));
+  assert.match(html, /document\.addEventListener\("click"[\s\S]*?setMenu\(false\)/);
+});
