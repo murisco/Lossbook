@@ -142,3 +142,22 @@ test("back-to-top: appears after scroll, accessible, layered under toast/modal",
   assert.match(html, /\.back-top\{[^}]*z-index:90/);
   assert.match(html, /\.back-top\{[^}]*visibility:hidden;pointer-events:none/);
 });
+
+test("hamburger menu actually opens on phone: not hidden by mobile nav rule", () => {
+  // root cause 2026-12-26: @media<=980px `.nav nav{display:none}` hid the
+  // menu <nav class="site-menu"> itself, so taps toggled hidden with no visual
+  assert.ok(!html.includes(".nav nav{display:none}"), "mobile rule must exempt .site-menu");
+  assert.ok(html.includes(".nav nav:not(.site-menu){display:none}"));
+  // explicit block beats .nav nav{display:flex} (menu would be a row on desktop)
+  assert.match(html, /\.nav-actions \.site-menu\{display:block;position:absolute/);
+  assert.ok(html.includes("[hidden]{display:none!important}"), "hidden still wins when closed");
+  // tap target hardening + stacking below modal(95)/toast(200)
+  assert.match(html, /\.menu-btn\{[^}]*pointer-events:auto;touch-action:manipulation/);
+  assert.match(html, /\.menu-btn span\{pointer-events:none/);
+  assert.match(html, /header\{position:sticky;top:0;z-index:94/);
+  // handler lives in its own script right after </header>, before main script
+  const headerEnd = html.indexOf("</header>");
+  const handler = html.indexOf('menuBtn.addEventListener("click"');
+  const mainScript = html.indexOf('src="/freighter-api.js"');
+  assert.ok(headerEnd > -1 && handler > headerEnd && handler < mainScript, "menu handler isolated from main script");
+});

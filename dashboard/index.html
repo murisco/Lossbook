@@ -40,7 +40,7 @@
   .wrap{max-width:1160px;margin:0 auto;padding:0 22px}
 
   /* Nav */
-  header{position:sticky;top:0;z-index:20;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  header{position:sticky;top:0;z-index:94;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
     background:rgba(5,11,20,.72);border-bottom:1px solid var(--line)}
   .nav{display:flex;align-items:center;gap:16px;padding:14px 0}
   .brand{display:flex;align-items:center;gap:11px;font-weight:800;font-size:19px;letter-spacing:-.02em;color:var(--text)}
@@ -50,11 +50,12 @@
   .nav nav a{color:var(--muted);font-weight:600}
   .nav nav a:hover{color:var(--text);text-decoration:none}
   .nav-actions{margin-left:auto;display:flex;align-items:center;gap:10px;position:relative}
-  .menu-btn{width:44px;height:44px;flex:0 0 44px;display:grid;place-items:center;border-radius:12px;
-    background:rgba(148,197,255,.06);border:1px solid var(--line2);color:var(--text);cursor:pointer;padding:0}
+  .menu-btn{width:44px;height:44px;flex:0 0 44px;display:grid;place-items:center;border-radius:12px;position:relative;z-index:2;
+    background:rgba(148,197,255,.06);border:1px solid var(--line2);color:var(--text);cursor:pointer;padding:0;
+    pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   .menu-btn:hover{background:rgba(148,197,255,.12)}
-  .menu-btn span{display:block;width:20px;height:2px;background:currentColor;border-radius:2px;margin:2.5px 0}
-  .site-menu{position:absolute;top:calc(100% + 10px);right:0;z-index:30;min-width:230px;padding:8px;
+  .menu-btn span{pointer-events:none;display:block;width:20px;height:2px;background:currentColor;border-radius:2px;margin:2.5px 0}
+  .nav-actions .site-menu{display:block;position:absolute;top:calc(100% + 10px);right:0;z-index:30;min-width:230px;max-width:min(86vw,300px);padding:8px;pointer-events:auto;
     background:var(--panel2);border:1px solid var(--line2);border-radius:16px;box-shadow:var(--shadow)}
   .site-menu a{display:block;padding:11px 13px;border-radius:10px;color:var(--text);font-weight:650;font-size:15px}
   .site-menu a:hover{background:rgba(148,197,255,.09);text-decoration:none}
@@ -189,7 +190,7 @@
     .steps{grid-template-columns:repeat(2,1fr)}
     .pf-grid{grid-template-columns:repeat(2,1fr)}
     .proof-grid,.foot-grid{grid-template-columns:1fr}
-    .nav nav{display:none}
+    .nav nav:not(.site-menu){display:none}
   }
   @media (max-width:560px){
     .wrap{padding:0 16px}
@@ -358,6 +359,16 @@
     </div>
   </div>
 </header>
+<script>
+  (function () {
+    var menuBtn = document.getElementById("menuBtn"), siteMenu = document.getElementById("siteMenu");
+    function setMenu(open) { siteMenu.hidden = !open; menuBtn.setAttribute("aria-expanded", String(open)); menuBtn.setAttribute("aria-label", open ? "Close menu" : "Open menu"); }
+    menuBtn.addEventListener("click", function (e) { e.stopPropagation(); setMenu(siteMenu.hidden); });
+    siteMenu.addEventListener("click", function () { setMenu(false); });
+    document.addEventListener("click", function (e) { if (!siteMenu.hidden && !siteMenu.contains(e.target) && e.target !== menuBtn) setMenu(false); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !siteMenu.hidden) { setMenu(false); menuBtn.focus(); } });
+  })();
+</script>
 
 <main class="wrap" id="top">
   <!-- Hero -->
@@ -626,7 +637,7 @@
         <div class="kv"><span>Deposited</span><b>100 XLM</b></div>
         <div class="kv"><span>Harvest receipts on-chain</span><b>1 (receipt #0, verified)</b></div>
         <div class="kv"><span>Policy caps</span><b>Max 100 XLM / harvest · ≥10% loss · expiry set</b></div>
-        <div class="kv"><span>Tests</span><b>49/49 agent · 3/3 contract</b></div>
+        <div class="kv"><span>Tests</span><b>50/50 agent · 3/3 contract</b></div>
       </div>
       <div class="card">
         <h3>Transactions</h3>
@@ -677,12 +688,6 @@
 <script src="/freighter-api.js"></script>
 <script>
   const $ = (id) => document.getElementById(id);
-  const menuBtn = $("menuBtn"), siteMenu = $("siteMenu");
-  function setMenu(open) { siteMenu.hidden = !open; menuBtn.setAttribute("aria-expanded", String(open)); menuBtn.setAttribute("aria-label", open ? "Close menu" : "Open menu"); }
-  menuBtn.addEventListener("click", (e) => { e.stopPropagation(); setMenu(siteMenu.hidden); });
-  siteMenu.addEventListener("click", () => setMenu(false));
-  document.addEventListener("click", (e) => { if (!siteMenu.hidden && !siteMenu.contains(e.target)) setMenu(false); });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !siteMenu.hidden) { setMenu(false); menuBtn.focus(); } });
   const backTop = $("backTop");
   function updateBackTop() {
     const show = window.scrollY > 600;
