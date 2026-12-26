@@ -351,6 +351,68 @@
   .qr-box{text-align:center;margin:10px 0}.qr-box img{border-radius:14px;background:#fff;padding:8px;max-width:240px;width:100%}
   @media (max-width:980px){.wallet-grid,.guide-grid,.sim-grid{grid-template-columns:1fr}}
   @media (max-width:560px){.bal-grid,.form-row{grid-template-columns:1fr}.wallet-btn{padding:9px 14px}}
+
+  /* Motion / advanced UI (original, lightweight, reduced-motion safe) */
+  @keyframes riseIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+  @keyframes nodePulse{0%,100%{border-color:var(--line);box-shadow:none}50%{border-color:rgba(46,230,168,.75);box-shadow:0 0 0 4px rgba(46,230,168,.12),0 0 24px rgba(46,230,168,.18)}}
+  @keyframes arrowDot{0%{opacity:0;transform:translateX(-7px)}35%{opacity:1}100%{opacity:0;transform:translateX(7px)}}
+  @keyframes ringSpin{to{transform:rotate(360deg)}}
+  @keyframes particleFloat{0%{opacity:0;transform:translateY(10px) scale(.7)}35%{opacity:.95}100%{opacity:0;transform:translateY(-34px) scale(1.15)}}
+  @keyframes marqueeMove{to{transform:translateX(-50%)}}
+  @keyframes liveBlink{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(46,230,168,.45)}50%{opacity:.65;box-shadow:0 0 0 6px rgba(46,230,168,0)}}
+  @keyframes barGrow{from{transform:scaleY(.15)}to{transform:scaleY(1)}}
+  .rise{animation:riseIn .75s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d,0s)}
+  .vault-ring{position:absolute;width:230px;height:230px;right:-72px;top:-72px;border-radius:50%;pointer-events:none;
+    border:1px dashed rgba(46,230,168,.42);outline:1px solid rgba(25,200,216,.16);outline-offset:14px;animation:ringSpin 34s linear infinite}
+  .vault-ring::after{content:"";position:absolute;top:12px;left:50%;width:9px;height:9px;border-radius:50%;background:var(--amber);box-shadow:0 0 18px var(--amber)}
+  .particles{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+  .particles i{position:absolute;bottom:18%;width:5px;height:5px;border-radius:50%;background:var(--teal);opacity:0;animation:particleFloat 4.8s ease-in-out infinite}
+  .particles i:nth-child(1){left:12%}.particles i:nth-child(2){left:34%;animation-delay:1.1s;background:var(--amber)}
+  .particles i:nth-child(3){left:58%;animation-delay:2s}.particles i:nth-child(4){left:78%;animation-delay:.6s;background:var(--teal2)}
+  .particles i:nth-child(5){left:90%;animation-delay:2.8s}
+  .flow .node{animation:nodePulse 3.6s ease-in-out infinite}
+  .flow .node:nth-of-type(2){animation-delay:1.2s}.flow .node:nth-of-type(3){animation-delay:2.4s}
+  .flow .arrow{position:relative}
+  .flow .arrow::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:var(--amber);animation:arrowDot 1.8s ease-in-out infinite}
+  .btn{position:relative;overflow:hidden}
+  .btn::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.42) 50%,transparent 65%);transform:translateX(-130%);transition:transform .55s ease;pointer-events:none}
+  .btn:hover::after,.btn:focus-visible::after{transform:translateX(130%)}
+  .btn:active{transform:translateY(1px) scale(.985)}
+  .card,.stat,.step,.guide-step,.run-card{transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease}
+  @media (hover:hover){.card:hover,.stat:hover,.step:hover,.guide-step:hover,.run-card:hover{transform:translateY(-3px);border-color:rgba(46,230,168,.38);box-shadow:0 20px 46px rgba(0,0,0,.38)}
+    .site-menu a:hover{transform:translateX(3px)}}
+  .site-menu a{transition:transform .16s ease,background .16s ease}
+  body{counter-reset:lbsec}
+  main section{counter-increment:lbsec}
+  main section .sec-head h2::before{content:counter(lbsec,decimal-leading-zero) " · ";color:var(--teal);font-family:var(--mono);font-size:.58em;letter-spacing:.08em;vertical-align:.28em}
+  .reveal{opacity:0;transform:translateY(22px);transition:opacity .65s ease,transform .65s cubic-bezier(.2,.8,.2,1);transition-delay:var(--rd,0s)}
+  .reveal.in{opacity:1;transform:none}
+  .proof-ticker{overflow:hidden;border:1px solid var(--line);border-radius:999px;background:rgba(5,11,20,.5);margin:2px 0 8px;mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+  .ticker-track{display:flex;width:max-content;animation:marqueeMove 36s linear infinite}
+  .proof-ticker:hover .ticker-track{animation-play-state:paused}
+  .ticker-set{display:flex;gap:0;padding:10px 0;white-space:nowrap;color:var(--muted);font-size:13.5px;font-weight:650}
+  .ticker-set span{padding:0 18px;border-right:1px solid var(--line)}
+  .ticker-set b{color:var(--teal)}
+  .flow-steps{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 4px}
+  .flow-steps .fstep{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line2);border-radius:999px;padding:8px 13px;color:var(--faint);font-size:13px;font-weight:750;transition:all .3s ease;background:rgba(5,11,20,.45)}
+  .flow-steps .fstep::before{content:"○"}
+  .flow-steps .fstep.active{color:#03231a;background:linear-gradient(92deg,var(--teal),#5eead4);border-color:transparent;transform:translateY(-2px);box-shadow:0 10px 26px rgba(46,230,168,.25)}
+  .flow-steps .fstep.active::before{content:"●"}
+  .flow-steps .fstep.done{color:#b8f5dd;border-color:rgba(46,230,168,.55)}
+  .flow-steps .fstep.done::before{content:"✓"}
+  .flow-steps .fstep.skipped{opacity:.45;text-decoration:line-through}
+  .ledger-ticker{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid var(--line);border-radius:14px;padding:12px 15px;margin:0 0 20px;background:rgba(5,11,20,.45);color:var(--muted);font-size:13.5px}
+  .ledger-dot{width:9px;height:9px;border-radius:50%;background:var(--teal);animation:liveBlink 2s ease-in-out infinite;flex:0 0 auto}
+  .ledger-ticker b{color:var(--text);font-variant-numeric:tabular-nums}
+  .menu-ledger{border-top:1px solid var(--line);margin-top:6px;padding:10px 13px 6px;color:var(--faint);font-size:12px;line-height:1.55}
+  .menu-ledger b{color:#b8f5dd}
+  .chart .bar{transform-origin:bottom;animation:barGrow .7s cubic-bezier(.2,.8,.2,1) both}
+  @media (prefers-reduced-motion:reduce){
+    .rise,.vault-ring,.particles i,.flow .node,.flow .arrow::after,.ticker-track,.ledger-dot,.chart .bar{animation:none!important}
+    .reveal{opacity:1;transform:none;transition:none}
+    .btn::after{display:none}.card,.stat,.step,.guide-step,.run-card,.flow-steps .fstep{transition:none}
+    .proof-ticker{overflow-x:auto;mask-image:none}
+  }
 </style>
 </head>
 <body>
@@ -375,6 +437,7 @@
         <a href="https://stellar.expert/explorer/testnet/contract/CAZEX3YVY2UM3ETHTVMPUQIALCAKQKH4MFYXL2IPITRDYSOABSLM7ESI" target="_blank" rel="noreferrer">Contract ↗</a>
         <a href="https://github.com/murisco/Lossbook" target="_blank" rel="noreferrer">GitHub ↗</a>
         <a href="/api/tax.csv" download>Download tax CSV</a>
+        <div class="menu-ledger" id="menuLedger">Stellar testnet ledger <b>loading…</b></div>
       </nav>
     </div>
   </div>
@@ -393,7 +456,7 @@
 <main class="wrap" id="top">
   <!-- Hero -->
   <div class="hero">
-    <div>
+    <div class="rise" style="--d:.02s">
       <span class="eyebrow">Stellar Hacks: Full Orbit</span>
       <h1>Books your crypto losses for tax. <span class="grad">You keep the coin.</span></h1>
       <p class="lede">Sign <strong>one capped permission</strong> into a Soroban vault. Every <strong>30 minutes</strong> the LossBook agent checks your FIFO purchase lots against today’s price — and when a loss is worth booking, it swaps out and straight back, records the loss, and publishes the proof. Works with your tax country’s rebuy rules — instant buyback or 31-day delayed mode — and publishes proof of every check.</p>
@@ -401,6 +464,7 @@
         <button class="btn btn-primary" id="connectBtnHero" type="button">Connect Wallet</button>
         <button class="btn btn-ghost" id="run" type="button">▶&nbsp; Try demo run</button>
       </div>
+      <div class="flow-steps" id="demoSteps" aria-label="Demo run steps"><span class="fstep">Check</span><span class="fstep">Sell</span><span class="fstep">Buy back</span><span class="fstep">Record</span></div>
       <div class="country-row">
         <label for="countrySelect">🌍 Where do you pay tax?</label>
         <select class="country" id="countrySelect" aria-label="Tax country">
@@ -416,7 +480,8 @@
       <p class="hero-note" id="heroNote">Tap <strong>Connect Wallet</strong> on <strong>testnet</strong> to deposit test XLM into the vault — signing stays in your wallet. Demo book uses a disclosed demo XLM price (shown in the portfolio panel); live Soroswap testnet swaps are capped at 10 XLM per harvest (mode shown per run below). <span id="status" role="status" aria-live="polite"></span></p>
     </div>
 
-    <aside class="vault" aria-label="Vault summary">
+    <aside class="vault rise" style="--d:.16s" aria-label="Vault summary">
+      <div class="vault-ring" aria-hidden="true"></div><div class="particles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       <div class="vault-head"><span class="t">Soroban vault · testnet</span><span class="chip">Capped permission</span></div>
       <div class="vault-amount" id="vaultLosses">$—</div>
       <div class="vault-sub">losses booked by the agent so far · position kept</div>
@@ -435,6 +500,8 @@
     </aside>
   </div>
 
+
+  <div class="proof-ticker" aria-label="Live proof ticker"><div class="ticker-track" id="proofTicker"><div class="ticker-set"><span>Loading live proof…</span></div></div></div>
 
   <!-- Judge test guide -->
   <section id="try" aria-label="Try LossBook in two minutes">
@@ -558,6 +625,7 @@
       <div class="label" style="color:var(--faint);font-size:12px;font-weight:700;letter-spacing:.11em;text-transform:uppercase">Today the same checks would book</div>
       <div class="sim-total" id="simTotal">—</div>
       <p class="note" id="simMeta">Loading live price…</p>
+      <div class="flow-steps" id="simSteps" aria-label="Simulator steps"><span class="fstep">Check</span><span class="fstep">Sell</span><span class="fstep">Buy back</span><span class="fstep">Record</span></div>
     </div>
     <div class="sim-grid" id="simGrid"></div>
   </section>
@@ -668,7 +736,7 @@
         <div class="kv"><span>Deposited</span><b>100 XLM</b></div>
         <div class="kv"><span>Harvest receipts on-chain</span><b>1 (receipt #0, verified)</b></div>
         <div class="kv"><span>Policy caps</span><b>Max 100 XLM / harvest · ≥10% loss · expiry set</b></div>
-        <div class="kv"><span>Tests</span><b>53/53 agent · 4/4 contract</b></div>
+        <div class="kv"><span>Tests</span><b>55/55 agent · 4/4 contract</b></div>
       </div>
       <div class="card">
         <h3>Transactions</h3>
@@ -684,6 +752,7 @@
   </section>
 
   <footer>
+    <div class="ledger-ticker"><span class="ledger-dot" aria-hidden="true"></span><span id="ledgerTicker">Stellar testnet ledger <b>loading…</b></span><span id="nextCheck">Next agent check <b>—</b></span></div>
     <div class="foot-grid">
       <div>
         <a class="brand" href="#top">
@@ -733,6 +802,80 @@
     window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
     if (location.hash) history.replaceState(null, "", location.pathname + location.search);
   });
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Scroll reveal (JS-added so no-JS / failed-JS never hides content)
+  (function initReveal() {
+    const els = document.querySelectorAll("main section .sec-head, main section .card, main section .stat, main section .step, main section .guide-step");
+    els.forEach((el, i) => { el.classList.add("reveal"); el.style.setProperty("--rd", ((i % 4) * 0.07) + "s"); });
+    if (reduceMotion || !("IntersectionObserver" in window)) { els.forEach((el) => el.classList.add("in")); return; }
+    const io = new IntersectionObserver((entries) => entries.forEach((e) => {
+      if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
+    }), { threshold: 0.12, rootMargin: "0px 0px -6% 0px" });
+    els.forEach((el) => io.observe(el));
+  })();
+  // Count-up proof numbers (first view animates; refreshes glide from previous)
+  const countState = new WeakMap();
+  function countUp(el, target, fmt) {
+    if (!el || !Number.isFinite(target)) return;
+    const prev = countState.get(el);
+    countState.set(el, target);
+    if (reduceMotion || prev === target) { el.textContent = fmt(target); return; }
+    const from = prev ?? 0, start = performance.now(), dur = prev === undefined ? 1100 : 550;
+    function frame(now) {
+      const t = Math.min(1, (now - start) / dur), eased = 1 - Math.pow(1 - t, 3);
+      el.textContent = fmt(from + (target - from) * eased);
+      if (t < 1 && countState.get(el) === target) requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+  // Animated check -> sell -> buy back -> record steps
+  let stepTimers = [];
+  function animateSteps(containerId, harvest) {
+    const box = $(containerId); if (!box) return;
+    const steps = [...box.querySelectorAll(".fstep")];
+    stepTimers.forEach(clearTimeout); stepTimers = [];
+    steps.forEach((el) => el.className = "fstep");
+    const order = harvest ? [0, 1, 2, 3] : [0, 3];
+    if (reduceMotion) {
+      steps.forEach((el, i) => el.classList.add(order.includes(i) ? "done" : "skipped"));
+      return;
+    }
+    order.forEach((idx, k) => {
+      stepTimers.push(setTimeout(() => {
+        steps.forEach((el) => el.classList.remove("active"));
+        if (!harvest && idx === 3) { steps[1].classList.add("skipped"); steps[2].classList.add("skipped"); }
+        steps[idx].classList.add("active");
+      }, k * 520));
+      stepTimers.push(setTimeout(() => { steps[idx].classList.remove("active"); steps[idx].classList.add("done"); }, k * 520 + 460));
+    });
+  }
+  // Live Stellar testnet ledger ticker (graceful fallback, never blocks page)
+  async function loadLedger() {
+    try {
+      const r = await fetch("https://horizon-testnet.stellar.org/ledgers?order=desc&limit=1");
+      if (!r.ok) throw new Error("horizon " + r.status);
+      const rec = (await r.json())._embedded.records[0];
+      const seq = Number(rec.sequence).toLocaleString();
+      const age = Math.max(0, Math.round((Date.now() - new Date(rec.closed_at).getTime()) / 1000));
+      $("ledgerTicker").innerHTML = "Stellar testnet ledger <b>#" + seq + "</b> · closed " + age + "s ago · " +
+        rec.successful_transaction_count + " tx";
+      $("menuLedger").innerHTML = "Stellar testnet ledger <b>#" + seq + "</b> · live";
+    } catch {
+      $("ledgerTicker").innerHTML = "Stellar testnet ledger <b>unavailable right now</b> · agent proof below still live";
+      $("menuLedger").innerHTML = "Stellar testnet ledger <b>unavailable</b>";
+    }
+  }
+  loadLedger();
+  setInterval(() => { if (!document.hidden) loadLedger(); }, 30000);
+  // Next agent check countdown (last run + 30 minutes)
+  setInterval(() => {
+    const el = $("nextCheck"); if (!el) return;
+    if (!window.__lastRunAt) { el.innerHTML = "Next agent check <b>—</b>"; return; }
+    let diff = new Date(window.__lastRunAt).getTime() + 30 * 60000 - Date.now();
+    if (diff <= 0) { el.innerHTML = "Next agent check <b>due now</b>"; return; }
+    const m = Math.floor(diff / 60000), sec = Math.floor((diff % 60000) / 1000);
+    el.innerHTML = "Next agent check in <b>" + m + "m " + String(sec).padStart(2, "0") + "s</b>";
+  }, 1000);
   const money = (n) => (n < 0 ? "-$" : "$") + Math.abs(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
   const fmtTime = (iso) => iso ? iso.slice(0, 19).replace("T", " ") : "—";
@@ -833,11 +976,20 @@
     const s = await (await fetch("/api/state")).json();
     const proof = s.proof ?? { runs: s.runs.length, harvests: 0, lossesBookedUsd: 0, missedRuns: 0, anchoredRuns: 0, lastRunAt: null };
 
-    $("proofRuns").textContent = proof.runs;
-    $("proofHarvests").textContent = proof.harvests;
-    $("proofLosses").textContent = money(proof.lossesBookedUsd);
-    $("vaultLosses").textContent = money(proof.lossesBookedUsd);
-    $("proofMissed").textContent = proof.missedRuns;
+    window.__lastRunAt = proof.lastRunAt;
+    countUp($("proofRuns"), proof.runs, (n) => Math.round(n).toLocaleString());
+    countUp($("proofHarvests"), proof.harvests, (n) => Math.round(n).toLocaleString());
+    countUp($("proofLosses"), proof.lossesBookedUsd, money);
+    countUp($("vaultLosses"), proof.lossesBookedUsd, money);
+    countUp($("proofMissed"), proof.missedRuns, (n) => Math.round(n).toLocaleString());
+    const tickerItems = [
+      "<b>" + proof.runs + "</b> agent checks", "<b>" + proof.harvests + "</b> harvests booked",
+      "<b>" + money(proof.lossesBookedUsd) + "</b> losses booked", "<b>" + proof.missedRuns + "</b> missed runs",
+      "XLM → USDC → XLM · coin kept", "Soroban vault · capped permission",
+      "Withdraw your own deposit anytime", "Stellar testnet · proof on-chain",
+    ];
+    const tickerSet = '<div class="ticker-set">' + tickerItems.map((t) => "<span>" + t + "</span>").join("") + "</div>";
+    $("proofTicker").innerHTML = tickerSet + tickerSet.replace('class="ticker-set"', 'class="ticker-set" aria-hidden="true"');
     $("proofAnchored").textContent = proof.anchoredRuns + " run(s) anchored on testnet";
     $("proofLast").textContent = relTime(proof.lastRunAt);
     $("proofLastAbs").textContent = proof.lastRunAt ? fmtTime(proof.lastRunAt) + " UTC" : "waiting for first run";
@@ -907,9 +1059,11 @@
   $("run").addEventListener("click", async (e) => {
     const btn = e.currentTarget;
     btn.disabled = true;
+    animateSteps("demoSteps", true);
     $("status").textContent = "Agent checking price, FIFO lots and policy caps…";
     try {
       const r = await (await fetch("/api/demo/run", { method: "POST" })).json();
+      animateSteps("demoSteps", r.decision.action === "harvest");
       $("status").textContent = "Decision: " + r.decision.action.toUpperCase() + " — " + plainReasonText(r.decision.reason);
       await load();
       document.getElementById("runs").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1355,7 +1509,8 @@
     try {
       const sim = await (await fetch("/api/simulate?country=" + encodeURIComponent(selectedCountry()))).json();
       if (sim.error) throw new Error(sim.error);
-      $("simTotal").textContent = money(sim.totalWouldBookUsd);
+      countUp($("simTotal"), sim.totalWouldBookUsd, money);
+      animateSteps("simSteps", sim.totalWouldBookUsd > 0);
       $("simMeta").innerHTML = "across " + sim.coinsWithLoss + " sample wallet(s) · " + esc(sim.countryLabel) +
         " (" + (sim.rebuyMode === "instant" ? "instant buyback" : "31-day delayed buyback") + ") · price $" +
         esc(sim.price.priceUsd) + " via " + esc(sim.price.source) + " · <strong>Simulated, nothing sent.</strong>";
