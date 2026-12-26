@@ -434,7 +434,7 @@
         <a href="#simulate">Simulator</a>
         <a href="#portfolio">Portfolio</a>
         <a href="#onchain">On-chain proof</a>
-        <a href="https://stellar.expert/explorer/testnet/contract/CAZEX3YVY2UM3ETHTVMPUQIALCAKQKH4MFYXL2IPITRDYSOABSLM7ESI" target="_blank" rel="noreferrer">Contract ↗</a>
+        <a href="https://stellar.expert/explorer/testnet/contract/CDBDXILPWFFBL4KBQND6NONN7AYIAVDAGBMDOK5CVPCPHSDMSZMPNVH5" target="_blank" rel="noreferrer">Contract ↗</a>
         <a href="https://github.com/murisco/Lossbook" target="_blank" rel="noreferrer">GitHub ↗</a>
         <a href="/api/tax.csv" download>Download tax CSV</a>
         <div class="menu-ledger" id="menuLedger">Stellar testnet ledger <b>loading…</b></div>
@@ -593,6 +593,7 @@
           </div>
           <p class="note" id="budgetNote">Budget: checking live-harvest usage…</p>
           <p class="note" id="myVaultNote"></p>
+          <p class="note">Deposited in the previous shared vault (v2, <span class="mono">CAZEX3YV…M7ESI</span>)? Your credit is still yours there. <button class="btn btn-ghost" id="legacyVaultBtn" type="button">Use previous vault for withdraw</button></p>
           <p class="note">Your deposit is credited to your address on-chain — withdraw your own test XLM yourself anytime below, even while paused. Nobody, including the vault owner, can withdraw your credit. “Create my vault” deploys your own vault from the same WASM — you are its owner, with pause control.</p>
         </div>
         <p class="wallet-msg" id="walletMsg" role="status" aria-live="polite"></p>
@@ -733,12 +734,12 @@
     <div class="proof-grid">
       <div class="card">
         <h3>Vault contract</h3>
-        <div class="kv"><span>Contract ID</span><b class="mono"><a href="https://stellar.expert/explorer/testnet/contract/CAZEX3YVY2UM3ETHTVMPUQIALCAKQKH4MFYXL2IPITRDYSOABSLM7ESI" target="_blank" rel="noreferrer">CAZEX3YV…M7ESI ↗</a></b></div>
+        <div class="kv"><span>Contract ID</span><b class="mono"><a href="https://stellar.expert/explorer/testnet/contract/CDBDXILPWFFBL4KBQND6NONN7AYIAVDAGBMDOK5CVPCPHSDMSZMPNVH5" target="_blank" rel="noreferrer">CDBDXILP…MPNVH5 ↗</a></b></div>
         <div class="kv"><span>Network</span><b>Stellar testnet (Soroban)</b></div>
         <div class="kv"><span>Deposited</span><b>100 XLM</b></div>
         <div class="kv"><span>Harvest receipts on-chain</span><b>1 (receipt #0, verified)</b></div>
         <div class="kv"><span>Policy caps</span><b>Max 100 XLM / harvest · ≥10% loss · expiry set</b></div>
-        <div class="kv"><span>Tests</span><b>58/58 agent · 4/4 contract</b></div>
+        <div class="kv"><span>Tests</span><b>60/60 agent · 7/7 contract</b></div>
       </div>
       <div class="card">
         <h3>Transactions</h3>
@@ -766,7 +767,7 @@
       <div>
         <ul>
           <li><a href="https://github.com/murisco/Lossbook" target="_blank" rel="noreferrer">GitHub repository ↗</a></li>
-          <li><a href="https://stellar.expert/explorer/testnet/contract/CAZEX3YVY2UM3ETHTVMPUQIALCAKQKH4MFYXL2IPITRDYSOABSLM7ESI" target="_blank" rel="noreferrer">Vault contract on Stellar Expert ↗</a></li>
+          <li><a href="https://stellar.expert/explorer/testnet/contract/CDBDXILPWFFBL4KBQND6NONN7AYIAVDAGBMDOK5CVPCPHSDMSZMPNVH5" target="_blank" rel="noreferrer">Vault contract on Stellar Expert ↗</a></li>
           <li><a href="#runs">Public agent log</a></li>
           <li><a href="#how">How it works</a></li>
         </ul>
@@ -1311,6 +1312,13 @@
       : "Using the shared demo vault. Create your own vault to be its owner.";
     $("pauseBtn").textContent = window.__vaultPaused ? "▶ Unpause agent (owner)" : "⏸ Pause agent (owner)";
   }
+  document.addEventListener("click", (e) => {
+    if (e.target && e.target.id === "legacyVaultBtn") {
+      try { localStorage.setItem("lossbook-my-vault", "CAZEX3YVY2UM3ETHTVMPUQIALCAKQKH4MFYXL2IPITRDYSOABSLM7ESI"); } catch {}
+      renderMyVaultNote(); refreshVault();
+      announceResult("Previous vault selected — your deposit there is shown above and Withdraw my deposit takes it back to your wallet. Create a fresh vault (v3) for direct-from-vault swaps.", false);
+    }
+  });
   async function connectWallet() {
     if (wallet.connecting) return;
     setConnecting(true);               // visible feedback in the same frame as the click

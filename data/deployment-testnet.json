@@ -1,33 +1,33 @@
 {
   "network": "testnet",
   "rpc": "https://soroban-testnet.stellar.org",
-  "deployedAt": "2026-12-26T11:45:36.336Z",
-  "contractId": "CAZEX3YVY2UM3ETHTVMPUQIALCAKQKH4MFYXL2IPITRDYSOABSLM7ESI",
-  "wasmHash": "35b5e3172b7cebd9e7f7fb1c95098f6dde01269e575d4a9d9cdf166a757832f2",
+  "deployedAt": "2026-12-26T13:32:55.959Z",
+  "contractId": "CDBDXILPWFFBL4KBQND6NONN7AYIAVDAGBMDOK5CVPCPHSDMSZMPNVH5",
+  "wasmHash": "1030c8271691c73152adfcd3ab368090e2dddee3d8102e85880a7b478032dedf",
   "owner": "GDOQR27Q3H7AQ46PWCBPMIFA7ULWFPXWC55KBQV3RX6OT2NZMO2RNZJP",
   "agent": "GDH2636GEZKFSOU6MRDLTVE6DY3DE5NOMCGQT4X7OREZ5AS3YESQMRJF",
   "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
   "transactions": {
-    "uploadWasm": "b72d7c3d39017278fd57e6bd79689559e5b396a3ccc8bb018f4fc07ea4b74820",
-    "createContract": "aa064e7dc5ba61cce8aa29dcaed45063b1b010100f3d82c7af44d5cda4e235ed",
-    "initialize": "c82a4a8d5854e29b66e9617b501998502938904888f235ab31f60d5d1d510e2c",
-    "deposit": "5a3027512abe3f9375771255a747e001c575bc989553e33c8445c1b5d1b133c5",
-    "recordHarvest": "d2cafbcb9ef00d674fee30885c610a6b92997b6244b865f2a13dc32e367af473"
+    "uploadWasm": "4f398d22f0f1df8723bef4b645040cee39ebd0902a9c960183b66896b196a98e",
+    "createContract": "0b73437a01b6c8d3ccfb5ba8e27268d9c2ae86fc6f311a13e0f8dd162e39f7aa",
+    "initialize": "113d03619abb7f66840b3d2f1043600ffdf9293ee698906d7ad511621cf7b93b",
+    "deposit": "c5f65a662019c8d8ae59a2d3430ce1956f19f4c11a995a2dcda336dea8e0a45e",
+    "harvestSwapDirectFromVault": "bc484ddcd8b13c7ce89d20a40d4ccedcd8268ab59ab3a911a20124397b200572"
   },
   "verification": {
-    "balanceStroops": "1000000000",
+    "balanceStroops": "999400911",
     "harvestCount": "1",
-    "ownerDepositStroops": "1000000000",
-    "totalDepositsStroops": "1000000000",
-    "totalLossBooked": "120000000",
+    "ownerDepositStroops": "999400911",
+    "totalDepositsStroops": "999400911",
+    "totalLossBooked": "16000000",
     "receipt": {
-      "amount": "1000000000",
+      "amount": "100000000",
       "id": "0",
-      "loss_booked": "120000000",
+      "loss_booked": "16000000",
       "lot_ref": "lot001",
-      "price_scaled": "3000000",
-      "proceeds_usdc": "300000000",
-      "recorded_at": "1798285535"
+      "price_scaled": "2600000",
+      "proceeds_usdc": "11548714",
+      "recorded_at": "1798291975"
     },
     "policy": {
       "agent": "GDH2636GEZKFSOU6MRDLTVE6DY3DE5NOMCGQT4X7OREZ5AS3YESQMRJF",
@@ -36,5 +36,24 @@
       "threshold_bps": 1000
     }
   },
-  "explorer": "https://stellar.expert/explorer/testnet/contract/CAZEX3YVY2UM3ETHTVMPUQIALCAKQKH4MFYXL2IPITRDYSOABSLM7ESI"
+  "router": "CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD",
+  "quoteToken": "CB3TLW74NBIOT3BUWOZ3TUM6RFDF6A4GVIRUQRQZABG5KPOUL4JJOV2F",
+  "directVaultSwapProof": {
+    "amountInStroops": "100000000",
+    "quotedUsdcStroops": "11548714",
+    "quotedBackStroops": "99393531",
+    "balanceBeforeStroops": "1000000000",
+    "balanceAfterStroops": "999400911",
+    "result": {
+      "amount_in": "100000000",
+      "proceeds_usdc": "11548714",
+      "receipt_id": "0",
+      "xlm_returned": "99400911"
+    },
+    "swapConfig": {
+      "quote_token": "CB3TLW74NBIOT3BUWOZ3TUM6RFDF6A4GVIRUQRQZABG5KPOUL4JJOV2F",
+      "router": "CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD"
+    }
+  },
+  "explorer": "https://stellar.expert/explorer/testnet/contract/CDBDXILPWFFBL4KBQND6NONN7AYIAVDAGBMDOK5CVPCPHSDMSZMPNVH5"
 }

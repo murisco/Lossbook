@@ -23,7 +23,7 @@ import {
 
 export const VAULT_CONTRACT_ID =
   process.env.LOSSBOOK_VAULT_CONTRACT_ID ??
-  "CAZEX3YVY2UM3ETHTVMPUQIALCAKQKH4MFYXL2IPITRDYSOABSLM7ESI";
+  "CDBDXILPWFFBL4KBQND6NONN7AYIAVDAGBMDOK5CVPCPHSDMSZMPNVH5";
 export const RPC_URL = "https://soroban-testnet.stellar.org";
 export const HORIZON_URL = "https://horizon-testnet.stellar.org";
 export const NETWORK_PASSPHRASE = Networks.TESTNET;
@@ -72,8 +72,10 @@ export function stroopsToXlm(stroops: bigint): string {
 }
 
 const server = new rpc.Server(RPC_URL);
-export const VAULT_WASM_HASH = "35b5e3172b7cebd9e7f7fb1c95098f6dde01269e575d4a9d9cdf166a757832f2";
+export const VAULT_WASM_HASH = "1030c8271691c73152adfcd3ab368090e2dddee3d8102e85880a7b478032dedf";
 export const XLM_SAC = "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC";
+export const SOROSWAP_ROUTER = process.env.SOROSWAP_ROUTER ?? "CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD";
+export const USDC_SAC = process.env.SOROSWAP_ASSET_OUT ?? "CB3TLW74NBIOT3BUWOZ3TUM6RFDF6A4GVIRUQRQZABG5KPOUL4JJOV2F";
 export const SHARED_VAULT_OWNER = "GDOQR27Q3H7AQ46PWCBPMIFA7ULWFPXWC55KBQV3RX6OT2NZMO2RNZJP";
 export const AGENT_PUBLIC = process.env.LOSSBOOK_AGENT_PUBLIC ?? "GDH2636GEZKFSOU6MRDLTVE6DY3DE5NOMCGQT4X7OREZ5AS3YESQMRJF";
 
@@ -399,6 +401,8 @@ export async function buildInitializeVaultXdr(address: unknown, contractId: unkn
     nativeToScVal(100n * 10_000_000n, { type: "i128" }), // max 100 XLM / harvest
     nativeToScVal(1000, { type: "u32" }), // >=10% loss threshold
     nativeToScVal(BigInt(expiry), { type: "u64" }),
+    new Address(SOROSWAP_ROUTER).toScVal(),
+    new Address(USDC_SAC).toScVal(),
   ]);
 }
 

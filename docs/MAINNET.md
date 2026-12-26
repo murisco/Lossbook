@@ -58,7 +58,7 @@ Railway variables / secure storage, never chat or git.
    (mainnet) → deposit 10 → record real lot → enable agent with caps.
 5. Watch first runs; kill switch = `LOSSBOOK_LIVE_SWAP=0` + vault pause.
 6. Update site/README/submission: mainnet proof hashes + testnet history,
-   honest limits (swap via agent account + vault receipt; not tax advice).
+   honest limits (testnet swap directly from vault proven 2026-12-26; mainnet not launched; not tax advice).
 
 ## Risks
 - Real money, small but real: spread/fees, price moves between legs, agent

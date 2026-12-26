@@ -4,6 +4,7 @@ import { fetchPrice } from "./price.ts";
 import { fetchAgentBalanceXlm, liveSwapSettings, planLiveSwap } from "./live-swap.ts";
 import { executeHarvestSwap, executeSwapLeg, soroswapConfig } from "./soroswap.ts";
 import { anchorRunProof } from "./stellar.ts";
+import { executeVaultHarvestSwap } from "./vault-swap.ts";
 import { loadState, saveState, taxCsvPath } from "./store.ts";
 import type { HarvestDecision, RunRecord } from "./types.ts";
 
@@ -78,16 +79,31 @@ export async function runOnce(mode: "demo" | "live-testnet" | "live-mainnet"): P
       decision = { ...decision, action: "skip", reason: plan.reason, newLot: null };
     } else if (plan.action === "live") {
       try {
-        const result = decision.rebuyMode === "delayed-31d"
-          ? await executeSwapLeg(cfg, { leg: "sell-only", amountUnits: plan.swapAmountXlm })
-          : await executeHarvestSwap(cfg, { amountUnits: plan.swapAmountXlm });
-        swap = {
-          mode: result.mode,
-          sellTxHash: result.sellTxHash,
-          rebuyTxHash: result.rebuyTxHash,
-          swapAmountXlm: plan.swapAmountXlm,
-          note: `${plan.reason} ${result.note}`,
-        };
+        // Direct from the shared vault (v3) when configured; the seeded
+        // lots belong to the vault owner depositor.
+        const vaultId = process.env.LOSSBOOK_VAULT_CONTRACT_ID;
+        const owner = process.env.LOSSBOOK_VAULT_OWNER ?? "GDOQR27Q3H7AQ46PWCBPMIFA7ULWFPXWC55KBQV3RX6OT2NZMO2RNZJP";
+        if (vaultId && process.env.LOSSBOOK_DIRECT_VAULT_SWAP !== "0") {
+          const scale = decision.amount > 0 ? plan.swapAmountXlm / decision.amount : 1;
+          const r = await executeVaultHarvestSwap({ contractId: vaultId, depositor: owner,
+            amountXlm: plan.swapAmountXlm, sellOnly: decision.rebuyMode === "delayed-31d",
+            lossBookedUsd: decision.realisedLossUsd * scale, priceUsd: price.priceUsd,
+            lotRef: key ?? "seeded" });
+          swap = { mode: "live-testnet", sellTxHash: r.txHash,
+            rebuyTxHash: decision.rebuyMode === "delayed-31d" ? null : r.txHash,
+            swapAmountXlm: plan.swapAmountXlm, note: `${plan.reason} ${r.note}` };
+        } else {
+          const result = decision.rebuyMode === "delayed-31d"
+            ? await executeSwapLeg(cfg, { leg: "sell-only", amountUnits: plan.swapAmountXlm })
+            : await executeHarvestSwap(cfg, { amountUnits: plan.swapAmountXlm });
+          swap = {
+            mode: result.mode,
+            sellTxHash: result.sellTxHash,
+            rebuyTxHash: result.rebuyTxHash,
+            swapAmountXlm: plan.swapAmountXlm,
+            note: `${plan.reason} ${result.note}`,
+          };
+        }
       } catch (err) {
         decision = {
           ...decision,

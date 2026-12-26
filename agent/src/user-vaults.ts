@@ -4,6 +4,7 @@ import { applyHarvest, evaluateHarvest } from "./fifo.ts";
 import { fetchPrice } from "./price.ts";
 import { fetchAgentBalanceXlm, liveSwapSettings, planLiveSwap } from "./live-swap.ts";
 import { executeHarvestSwap, executeSwapLeg, soroswapConfig } from "./soroswap.ts";
+import { executeVaultBuyback, executeVaultHarvestSwap, type VaultSwapResult } from "./vault-swap.ts";
 import { loadState, saveState, type BookState } from "./store.ts";
 import { countryMode } from "./countries.ts";
 import type { Lot, Policy, PriceQuote, RunRecord, UserVaultRegistration } from "./types.ts";
@@ -17,6 +18,8 @@ export interface UserVaultDeps {
   price?: () => Promise<PriceQuote>;
   swap?: (amount: number, delayed: boolean) => Promise<{ mode: "simulated" | "live-testnet"; sellTxHash: string | null; rebuyTxHash: string | null; note: string }>;
   recordHarvest?: (reg: UserVaultRegistration, amount: number, proceeds: number, loss: number, price: number, lotRef: string) => Promise<string>;
+  vaultSwap?: (args: { contractId: string; depositor: string; amountXlm: number; sellOnly: boolean; lossBookedUsd: number; priceUsd: number; lotRef: string }) => Promise<VaultSwapResult>;
+  vaultBuyback?: (args: { contractId: string; depositor: string; usdcAmount: number; lotRef: string }) => Promise<{ txHash: string; xlmReturned: number }>;
   agentPublic?: string;
   now?: Date;
 }
@@ -80,6 +83,19 @@ async function realRecordHarvest(reg: UserVaultRegistration, amount: number, pro
 
 export async function checkUserVault(state: BookState, reg: UserVaultRegistration, deps: UserVaultDeps): Promise<RunRecord> {
   const now = deps.now ?? new Date();
+  // Delayed buybacks due: spend pending USDC in the vault back to XLM.
+  for (const due of reg.scheduledRebuys.filter((r) => r.status === "scheduled" && r.dueAt <= now.toISOString())) {
+    try {
+      const buyback = deps.vaultBuyback ?? ((a) => executeVaultBuyback(a));
+      if (!deps.vaultBuyback && !(liveSwapSettings().enabled && process.env.LOSSBOOK_AGENT_SECRET)) throw new Error("live swaps off");
+      const r = await buyback({ contractId: reg.contractId, depositor: reg.owner, usdcAmount: due.proceedsUsdc ?? 0, lotRef: due.id });
+      due.status = "done"; due.rebuyTxHash = r.txHash;
+      due.note = `Buyback settled directly in your vault: ${r.xlmReturned} XLM credited back to you.`;
+      reg.lots.push({ id: `lot-rebuy-${due.id}`, asset: "XLM", amount: r.xlmReturned, costPerUnitUsd: 0, acquiredAt: now.toISOString() });
+    } catch (e) {
+      due.note = `Scheduled buyback not settled yet, pending USDC stays in your vault: ${(e as Error).message}`;
+    }
+  }
   const price = deps.price ? await deps.price() : await fetchPrice("XLM");
   const vault = await deps.readVault(reg.contractId, reg.owner);
   const problem = verifyVault(reg, vault, deps.agentPublic);
@@ -111,24 +127,55 @@ export async function checkUserVault(state: BookState, reg: UserVaultRegistratio
       }
     } else {
       const cfg = soroswapConfig(); const settings = liveSwapSettings();
-      const balance = settings.enabled && cfg.from ? await fetchAgentBalanceXlm(cfg.from) : null;
-      const plan = planLiveSwap({ settings, lotAmountXlm: decision.amount, runs: state.runs,
-        hasApiKey: Boolean(cfg.apiKey), hasAgentSecret: Boolean(process.env.LOSSBOOK_AGENT_SECRET),
-        hasAssetOut: Boolean(cfg.assetOut), hasAgentPublic: Boolean(cfg.from), agentBalanceXlm: balance });
-      if (plan.action === "skip") decision = { ...decision, action: "skip", reason: plan.reason, newLot: null };
-      else if (plan.action === "live") {
+      const today = now.toISOString().slice(0, 10);
+      const liveToday = state.runs.filter((r) => r.startedAt.slice(0, 10) === today && r.decision.action === "harvest" && r.swap?.mode === "live-testnet").length;
+      const swapAmount = Math.min(decision.amount, settings.maxSwapXlm, deposit);
+      if (!settings.enabled) {
+        swap = { mode: "simulated", sellTxHash: null, rebuyTxHash: null, note: "Simulated swap (disclosed, live swaps off)." };
+      } else if (!process.env.LOSSBOOK_AGENT_SECRET || swapAmount < 0.1 || liveToday >= settings.dailyCap) {
+        decision = { ...decision, action: "skip", newLot: null,
+          reason: liveToday >= settings.dailyCap
+            ? `Daily live-harvest limit reached (${liveToday}/${settings.dailyCap}), so nothing was booked.`
+            : "Live swap setup is incomplete, so the safety stop kept the loss unbooked." };
+      } else {
+        // Preferred: swap directly from the user's vault (v3, atomic).
         try {
-          const r = decision.rebuyMode === "delayed-31d"
-            ? await executeSwapLeg(cfg, { leg: "sell-only", amountUnits: plan.swapAmountXlm })
-            : await executeHarvestSwap(cfg, { amountUnits: plan.swapAmountXlm });
-          swap = { mode: r.mode, sellTxHash: r.sellTxHash, rebuyTxHash: r.rebuyTxHash, swapAmountXlm: plan.swapAmountXlm,
-            note: `${plan.reason} Swap runs through the capped agent account; receipt is recorded on your vault. ${r.note}` };
+          const vaultSwap = deps.vaultSwap ?? ((a) => executeVaultHarvestSwap(a));
+          const scale = decision.amount > 0 ? swapAmount / decision.amount : 1;
+          const r = await vaultSwap({ contractId: reg.contractId, depositor: reg.owner, amountXlm: swapAmount,
+            sellOnly: decision.rebuyMode === "delayed-31d",
+            lossBookedUsd: decision.realisedLossUsd * scale, priceUsd: price.priceUsd, lotRef: key ?? "userlot" });
+          proofTxHash = r.txHash;
+          if (decision.rebuyMode === "delayed-31d") decision = { ...decision, proceedsUsd: r.proceedsUsdc };
+          swap = { mode: "live-testnet", sellTxHash: r.txHash,
+            rebuyTxHash: decision.rebuyMode === "delayed-31d" ? null : r.txHash,
+            swapAmountXlm: swapAmount,
+            note: `Live swap capped at ${swapAmount} XLM (maximum ${settings.maxSwapXlm} XLM per swap, ${liveToday + 1}/${settings.dailyCap} today). ${r.note} Proceeds ${r.proceedsUsdc} USDC${r.xlmReturned ? `, ${r.xlmReturned} XLM back` : ""}, receipt #${r.receiptId} on your vault, one transaction.` };
         } catch (e) {
-          decision = { ...decision, action: "skip", reason: `Harvest aborted, loss NOT booked: swap failed — ${(e as Error).message}`, newLot: null };
+          const msg = (e as Error).message;
+          if (!/harvest_swap|SwapNotConfigured|not.*function|Missing/i.test(msg)) {
+            decision = { ...decision, action: "skip", reason: `Harvest aborted, loss NOT booked: vault swap failed — ${msg}`, newLot: null };
+          } else {
+            // Older v2 vault without harvest_swap: disclosed agent-account fallback.
+            try {
+              const balance = cfg.from ? await fetchAgentBalanceXlm(cfg.from) : null;
+              const plan = planLiveSwap({ settings, lotAmountXlm: decision.amount, runs: state.runs,
+                hasApiKey: Boolean(cfg.apiKey), hasAgentSecret: Boolean(process.env.LOSSBOOK_AGENT_SECRET),
+                hasAssetOut: Boolean(cfg.assetOut), hasAgentPublic: Boolean(cfg.from), agentBalanceXlm: balance });
+              if (plan.action !== "live") throw new Error(plan.reason);
+              const r = decision.rebuyMode === "delayed-31d"
+                ? await executeSwapLeg(cfg, { leg: "sell-only", amountUnits: plan.swapAmountXlm })
+                : await executeHarvestSwap(cfg, { amountUnits: plan.swapAmountXlm });
+              swap = { mode: r.mode, sellTxHash: r.sellTxHash, rebuyTxHash: r.rebuyTxHash, swapAmountXlm: plan.swapAmountXlm,
+                note: `This vault predates direct vault swaps, so the capped agent-account fallback ran; receipt is recorded on your vault. Create a fresh vault for direct-from-vault swaps. ${r.note}` };
+            } catch (e2) {
+              decision = { ...decision, action: "skip", reason: `Harvest aborted, loss NOT booked: swap failed — ${(e2 as Error).message}`, newLot: null };
+            }
+          }
         }
-      } else swap = { mode: "simulated", sellTxHash: null, rebuyTxHash: null, note: "Simulated swap (disclosed, live swaps off)." };
+      }
     }
-    if (decision.action === "harvest") {
+    if (decision.action === "harvest" && !proofTxHash) {
       try {
         proofTxHash = deps.recordHarvest
           ? await deps.recordHarvest(reg, decision.amount, decision.proceedsUsd, decision.realisedLossUsd, price.priceUsd, key ?? "userlot")

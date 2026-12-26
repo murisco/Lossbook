@@ -38,6 +38,8 @@ const MAX_PER_HARVEST = 1_000_000_000n; // 100 XLM in stroops
 const THRESHOLD_BPS = 1000;
 const EXPIRY = 1_798_761_600n; // 2027-01-01T00:00:00Z
 const DEPOSIT = 1_000_000_000n;
+const ROUTER = process.env.SOROSWAP_ROUTER ?? "CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD";
+const USDC = process.env.SOROSWAP_ASSET_OUT ?? "CB3TLW74NBIOT3BUWOZ3TUM6RFDF6A4GVIRUQRQZABG5KPOUL4JJOV2F";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const wasmPath = join(
@@ -161,6 +163,8 @@ const init = await submit(
     i128(MAX_PER_HARVEST),
     nativeToScVal(THRESHOLD_BPS, { type: "u32" }),
     nativeToScVal(EXPIRY, { type: "u64" }),
+    addr(ROUTER),
+    addr(USDC),
   ),
 );
 
@@ -171,21 +175,45 @@ const deposit = await submit(
   vault.call("deposit", addr(owner.publicKey()), i128(DEPOSIT)),
 );
 
-// 5. Agent records the demo harvest inside the cap.
+// 5. LIVE PROOF: agent invokes harvest_swap; the vault itself sells 10 XLM
+// to USDC and buys back through the Soroswap router, atomically.
+async function quoteOut(amountIn, tokenIn, tokenOut) {
+  const { xdr } = await import("@stellar/stellar-sdk");
+  const account = await server.getAccount(agent.publicKey());
+  const path = xdr.ScVal.scvVec([addr(tokenIn), addr(tokenOut)]);
+  const tx = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: NETWORK_PASSPHRASE })
+    .addOperation(new Contract(ROUTER).call("router_get_amounts_out", i128(amountIn), path))
+    .setTimeout(60).build();
+  const sim = await server.simulateTransaction(tx);
+  if (rpc.Api.isSimulationError(sim)) throw new Error(`router quote failed: ${sim.error}`);
+  const amounts = scValToNative(sim.result.retval);
+  return amounts[amounts.length - 1];
+}
+const SWAP = 100_000_000n; // 10 XLM
+const quotedUsdc = await quoteOut(SWAP, NATIVE_SAC, USDC);
+const quotedBack = await quoteOut(quotedUsdc, USDC, NATIVE_SAC);
+console.log(`Router quote: 10 XLM -> ${quotedUsdc} USDC stroops -> ${quotedBack} XLM stroops`);
+const minUsdc = (quotedUsdc * 99n) / 100n;
+const minBack = (quotedBack * 99n) / 100n;
+const balanceBefore = DEPOSIT;
 const harvest = await submit(
-  "record_harvest",
+  "harvest_swap (direct from vault)",
   agent,
   vault.call(
-    "record_harvest",
+    "harvest_swap",
     addr(agent.publicKey()),
-    i128(1_000_000_000n),
-    i128(300_000_000n),
-    i128(120_000_000n),
-    i128(3_000_000n),
+    addr(owner.publicKey()),
+    i128(SWAP),
+    i128(minUsdc),
+    i128(minBack),
+    nativeToScVal(BigInt(Math.floor(Date.now() / 1000) + 300), { type: "u64" }),
+    nativeToScVal(false, { type: "bool" }),
+    i128(16_000_000n), // $1.60 booked on 10 XLM at demo prices
+    i128(2_600_000n),
     nativeToScVal("lot001", { type: "symbol" }),
   ),
 );
-console.log(`Receipt id: ${scValToNative(harvest.returnValue)}`);
+console.log(`Harvest swap result: ${JSON.stringify(scValToNative(harvest.returnValue), (_, v) => typeof v === "bigint" ? v.toString() : v)}`);
 
 // 6. Verify with read-only simulations.
 async function read(label, operation) {
@@ -223,6 +251,8 @@ const ownerDeposit = await read(
   vault.call("depositor_balance", addr(owner.publicKey())),
 );
 const totalDeposits = await read("total_deposits", vault.call("total_deposits"));
+const swapConfig = await read("swap_config", vault.call("swap_config"));
+console.log(`Balance before harvest_swap: ${balanceBefore} stroops; after: ${balance} stroops`);
 
 const deployment = {
   network: "testnet",
@@ -238,7 +268,7 @@ const deployment = {
     createContract: create.hash,
     initialize: init.hash,
     deposit: deposit.hash,
-    recordHarvest: harvest.hash,
+    harvestSwapDirectFromVault: harvest.hash,
   },
   verification: {
     balanceStroops: balance.toString(),
@@ -256,6 +286,17 @@ const deployment = {
         typeof v === "bigint" ? v.toString() : v,
       ),
     ),
+  },
+  router: ROUTER,
+  quoteToken: USDC,
+  directVaultSwapProof: {
+    amountInStroops: SWAP.toString(),
+    quotedUsdcStroops: quotedUsdc.toString(),
+    quotedBackStroops: quotedBack.toString(),
+    balanceBeforeStroops: balanceBefore.toString(),
+    balanceAfterStroops: balance.toString(),
+    result: JSON.parse(JSON.stringify(scValToNative(harvest.returnValue), (_, v) => typeof v === "bigint" ? v.toString() : v)),
+    swapConfig: JSON.parse(JSON.stringify(swapConfig, (_, v) => typeof v === "bigint" ? v.toString() : v)),
   },
   explorer: `https://stellar.expert/explorer/testnet/contract/${contractId}`,
 };

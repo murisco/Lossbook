@@ -78,3 +78,19 @@ Mainnet is disabled in this build.
 3. Fund agent account (Friendbot), add USDC trustline, mint test tokens.
 4. `LOSSBOOK_LIVE_SWAP=1 npm run agent:once` with a seeded loss; record
    sell/rebuy tx hashes in README proof table and the run log.
+
+
+## Direct-from-vault harvest swap (vault v3, proven 2026-12-26)
+
+The vault itself calls the Soroswap router: `harvest_swap(agent, depositor,
+amount, min_usdc_out, min_xlm_back, deadline, sell_only, loss, price, lot)`.
+The router pulls `amount_in` from `to` (= the vault) into the pair, so the
+vault first calls `authorize_as_current_contract` authorizing exactly
+`token.transfer(vault, pair, amount)` for the pair resolved via
+`router_pair_for`. Instant mode does sell + buyback in one atomic
+transaction; slippage floors come from `router_get_amounts_out` quotes
+minus 1%. Depositor credit drops only by the actual spread. Sell-only mode
+parks proceeds as pending USDC in the vault; `harvest_buyback` spends it
+back and credits the actual XLM returned.
+
+Direct-from-vault proof (2026-12-26): vault `CDBDXILP…MPNVH5` sold 10 XLM → 1.1548714 USDC → 9.9400911 XLM back in ONE transaction [`bc484ddc…`](https://stellar.expert/explorer/testnet/tx/bc484ddcd8b13c7ce89d20a40d4ccedcd8268ab59ab3a911a20124397b200572); vault balance 100 → 99.9400911 XLM, depositor credit dropped only by the 0.0599089 XLM spread. No agent-account float.

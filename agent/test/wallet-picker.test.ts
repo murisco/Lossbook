@@ -168,5 +168,5 @@ test("withdraw own deposit: per-depositor ledger UI, no trapped funds", () => {
   assert.ok(html.includes('fetch("/api/withdraw/build"'));
   assert.ok(html.includes("withdraw your own deposit yourself anytime") || html.includes("Withdraw my deposit"));
   assert.ok(!html.includes("withdraw is owner-only"), "trapped-funds warning must be gone");
-  assert.ok(html.includes("CAZEX3YVY2UM3ETHTVMPUQIALCAKQKH4MFYXL2IPITRDYSOABSLM7ESI"), "v2 vault linked");
+  assert.ok(html.includes("CDBDXILPWFFBL4KBQND6NONN7AYIAVDAGBMDOK5CVPCPHSDMSZMPNVH5"), "v3 vault linked");
 });

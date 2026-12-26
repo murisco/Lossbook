@@ -31,4 +31,4 @@ Checklist: fresh refresh, numbers match site, no secrets on screen,
 say testnet + demo price out loud, captions on, under 90 seconds.
 
 
-Withdraw proof: show **Your deposit in vault** credited to your address and **Withdraw my deposit** — any depositor takes their own test XLM back themselves, even while paused. Vault v2 `CAZEX3YV…M7ESI`.
+Withdraw proof: show **Your deposit in vault** credited to your address and **Withdraw my deposit** — any depositor takes their own test XLM back themselves, even while paused. Vault v3 `CDBDXILP…MPNVH5` — harvest swaps directly from the vault, atomically.

@@ -11,7 +11,8 @@ You sign one capped permission. Every 30 minutes LossBook compares what you paid
 | Item | Value |
 |---|---|
 | Agent proof (live) | **157 checks, 4 harvests, $220 losses booked, 0 missed** as of 2026-12-26 12:04 WAT — verify at [`/api/state`](https://lossbook-production.up.railway.app/api/state); refresh at submission |
-| Soroban vault v2 (testnet, current) | [`CAZEX3YVY2UM3ETHTVMPUQIALCAKQKH4MFYXL2IPITRDYSOABSLM7ESI`](https://stellar.expert/explorer/testnet/contract/CAZEX3YVY2UM3ETHTVMPUQIALCAKQKH4MFYXL2IPITRDYSOABSLM7ESI) — deployed 2026-12-26, WASM `35b5e317…832f2`; **per-depositor ledger: withdraw your own deposit yourself anytime** |
+| Soroban vault v3 (testnet, current) | [`CDBDXILPWFFBL4KBQND6NONN7AYIAVDAGBMDOK5CVPCPHSDMSZMPNVH5`](https://stellar.expert/explorer/testnet/contract/CDBDXILPWFFBL4KBQND6NONN7AYIAVDAGBMDOK5CVPCPHSDMSZMPNVH5) — deployed 2026-12-26, WASM `1030c827…2dedf`; **per-depositor ledger + withdraw your own deposit anytime + **harvest swaps directly from the vault** via Soroswap router, atomically** |
+| Direct vault swap | Direct-from-vault proof (2026-12-26): vault `CDBDXILP…MPNVH5` sold 10 XLM → 1.1548714 USDC → 9.9400911 XLM back in ONE transaction [`bc484ddc…`](https://stellar.expert/explorer/testnet/tx/bc484ddcd8b13c7ce89d20a40d4ccedcd8268ab59ab3a911a20124397b200572); vault balance 100 → 99.9400911 XLM, depositor credit dropped only by the 0.0599089 XLM spread. No agent-account float. |
 | Vault v1 (historical) | [`CBUURFXOXQDRN5TMCSCYN3RY53DDBGQXXB6MOGSQXSEWXQCKAFPJCFOF`](https://stellar.expert/explorer/testnet/contract/CBUURFXOXQDRN5TMCSCYN3RY53DDBGQXXB6MOGSQXSEWXQCKAFPJCFOF) — 2026-12-23, owner-only withdraw flaw found in user testing, emptied in migration (see below) |
 | Vault v2 deploy txs | upload [`b72d7c3d…`](https://stellar.expert/explorer/testnet/tx/b72d7c3d39017278fd57e6bd79689559e5b396a3ccc8bb018f4fc07ea4b74820) · create [`aa064e7d…`](https://stellar.expert/explorer/testnet/tx/aa064e7dc5ba61cce8aa29dcaed45063b1b010100f3d82c7af44d5cda4e235ed) · initialize [`c82a4a8d…`](https://stellar.expert/explorer/testnet/tx/c82a4a8d5854e29b66e9617b501998502938904888f235ab31f60d5d1d510e2c) · deposit 100 XLM [`5a302751…`](https://stellar.expert/explorer/testnet/tx/5a3027512abe3f9375771255a747e001c575bc989553e33c8445c1b5d1b133c5) |
 | V1→v2 migration | Old vault emptied [`a29f119f…`](https://stellar.expert/explorer/testnet/tx/a29f119f981ebd0a7380446ec3dc53dab51cddd7f3d740836c3c178bad9d509d); user 10 test XLM returned to depositor wallet [`66087991…`](https://stellar.expert/explorer/testnet/tx/66087991052cc2122977448da87d3bae056a7da11b0b51cbbba284ccbc636e5a) |
@@ -20,7 +21,7 @@ You sign one capped permission. Every 30 minutes LossBook compares what you paid
 | First unattended harvest | 2026-12-23 14:45 UTC, agent alone: capped 10 XLM slice sold ([tx](https://stellar.expert/explorer/testnet/tx/5429bb96a8eed7dce73082adf590e46db5d06961e2b7fe44b2790eb38bfca7f3)), 9.9400907 XLM rebought ([tx](https://stellar.expert/explorer/testnet/tx/51b2821c54b5589bf3e10bb3c7b76a7df23410c5877d0a2752343ec933c95ade)); $40 loss booked, position kept |
 | Phone-proven wallet flow | 2026-12-26 inside Varial app browser: Connect Wallet → WalletConnect → deposit **10 test XLM SUCCESS** (tx `96fd6a306bb7…`) |
 | Tax CSV | Downloadable live: [`/api/tax.csv`](https://lossbook-production.up.railway.app/api/tax.csv) |
-| Tests | Agent/dashboard **58/58** (`npm test`) · Contract **4/4** (`cargo test`) |
+| Tests | Agent/dashboard **60/60** (`npm test`) · Contract **7/7** (`cargo test`) |
 
 ## Try it in 2 minutes (no real money)
 
@@ -54,7 +55,7 @@ Crypto holders sitting on unrealised losses pay more tax than they need to. Book
 - **Global country modes** — instant vs 31-day rebuy, per-country CSV notes
 - **Any-wallet connect** — WalletConnect apps (Varial/Lobstr/xBull), browser extension, Albedo, labelled view-only fallback; phone + desktop
 - **Per-depositor ledger + withdraw own** — deposit credited to your address; withdraw yourself anytime, owner cannot touch your credit
-- **Create my vault + agent monitoring** — per-user vault from same WASM, you own pause; deposit + add purchase lot registers vault/owner/lot/country with the server (persisted), agent checks every 30 minutes and **Check my vault now** tests instantly. Shared-vault deposits register the same way. On a ≥10% loss where benefit beats cost and policy is not paused, capped live testnet swap (≤10 XLM slice via agent account) + `record_harvest` receipt on your vault, lot basis updated, run-log/CSV proof
+- **Create my vault + agent monitoring** — per-user vault from same WASM, you own pause; deposit + add purchase lot registers vault/owner/lot/country with the server (persisted), agent checks every 30 minutes and **Check my vault now** tests instantly. Shared-vault deposits register the same way. On a ≥10% loss where benefit beats cost and policy is not paused, capped live testnet swap (≤10 XLM) **directly from your vault** via the Soroswap router in one atomic transaction, receipt written by the vault itself, lot basis updated, run-log/CSV proof
 - **No-wallet simulator, checks chart, decision explanation** with safety checks
 - **Holdings auto-read** from Horizon, Friendbot funding, live vault state
 - **Tax-ready CSV download** + public run log with explorer links
@@ -86,7 +87,7 @@ Run log + tax CSV persisted (Railway volume)
 - **Testnet submission, no real funds.** Mainnet not launched (gated roadmap below)
 - **Disclosed demo price** ($0.26) drives seeded lots; live swaps are real testnet transactions
 - **Shared demo vault** is testnet demo book; deposits are self-withdrawable, per-user vault is the product path
-- Swap executes from agent account with vault receipt; **swap directly from user vault** is next hardening
+- Swap executes **directly from the user's vault** (v3 `harvest_swap`, atomic sell+buyback, slippage floors from on-chain router quotes); older v2 vaults fall back to the disclosed capped agent-account slice + receipt
 - Lots user-entered; exchange/CoinGecko cost import is roadmap
 - Records and estimates only — **not tax advice**; usability depends on jurisdiction
 
@@ -97,7 +98,7 @@ npm install
 npm run demo:dry   # offline demo harvest
 npm start          # dashboard at http://localhost:4173
 npm run agent      # 30-minute scheduler
-npm test           # 55 tests
+npm test           # 60 tests
 ```
 
 Env vars (names only, see `.env.example`): `STELLAR_NETWORK`, `STELLAR_HORIZON_URL`, `STELLAR_RPC_URL`, `LOSSBOOK_VAULT_CONTRACT_ID`, `LOSSBOOK_AGENT_PUBLIC`, `LOSSBOOK_AGENT_SECRET`, `SOROSWAP_API_KEY`, `SOROSWAP_ASSET_IN/OUT`, `LOSSBOOK_LIVE_SWAP`, `LOSSBOOK_MAX_SWAP_XLM`, `LOSSBOOK_MAX_LIVE_HARVESTS_PER_DAY`, `LOSSBOOK_COUNTRY`, `REOWN_PROJECT_ID`, `LOSSBOOK_DATA_DIR`, `PORT`. Never commit values.
@@ -108,7 +109,6 @@ Docs: [`docs/DORAHACKS.md`](docs/DORAHACKS.md) · [`docs/ARCHITECTURE.md`](docs/
 
 **Next (post-hackathon beta)**
 - **Mainnet gated launch** — plan ready in `docs/MAINNET.md`: ~66 XLM budget (~$7.60), caps clamped 10 XLM/swap + 1/day, real CoinGecko price, no demo lots near real funds
-- **Swap directly from each user's vault** (cross-contract Soroswap router call) — removes agent-account slice
 - **Real cost-basis import** — CoinGecko/exchange history auto-read, on-chain attestation
 
 **Then**
