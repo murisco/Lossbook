@@ -25,6 +25,19 @@ export interface BookState {
 }
 
 export function seedState(): BookState {
+  // Mainnet book starts EMPTY: no seeded/demo lots, ever. A real lot is added
+  // only from a real purchase (see docs/MAINNET.md). Policy is tiny by design.
+  if (process.env.LOSSBOOK_NETWORK === "mainnet") {
+    return {
+      lots: [],
+      policy: {
+        country: countryMode(process.env.LOSSBOOK_COUNTRY ?? "NG").code,
+        asset: "XLM", maxPerHarvest: 10, thresholdBps: 200,
+        expiry: "2027-01-31", paused: false, taxRateBps: 1800, estCostBps: 60,
+      },
+      runs: [], harvestedKeys: [], lastRunAt: null, missedRuns: 0, scheduledRebuys: [],
+    };
+  }
   return {
     lots: [
       { id: "lot-001", asset: "XLM", amount: 1000, costPerUnitUsd: 0.42, acquiredAt: "2026-09-14" },

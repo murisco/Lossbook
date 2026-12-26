@@ -51,11 +51,11 @@ export interface RunRecord {
   decision: HarvestDecision;
   proofTxHash: string | null;
   proofExplorerUrl: string | null;
-  mode: "demo" | "live-testnet";
+  mode: "demo" | "live-testnet" | "live-mainnet";
   /** Stable key for the lots this run harvested; guards double-harvest. */
   idempotencyKey: string | null;
   swap: {
-    mode: "simulated" | "dry-run" | "live-testnet";
+    mode: "simulated" | "dry-run" | "live-testnet" | "live-mainnet";
     sellTxHash: string | null;
     rebuyTxHash: string | null;
     /** Actual XLM swapped on-chain (capped slice); lot amount is decision.amount. */

@@ -1,4 +1,5 @@
 import type { PriceQuote } from "./types.ts";
+import { networkConfig } from "./network.ts";
 
 const COINGECKO_IDS: Record<string, string> = {
   XLM: "stellar",
@@ -64,7 +65,7 @@ const soroswapPriceSource: PriceSource = async (asset) => {
   const contract = process.env.SOROSWAP_ASSET_IN;
   if (!key || !contract) throw new Error("Soroswap price needs SOROSWAP_API_KEY + SOROSWAP_ASSET_IN");
   const base = process.env.SOROSWAP_API_BASE ?? "https://api.soroswap.finance";
-  const res = await fetch(`${base}/price?network=testnet&asset=${contract}&referenceCurrency=USD`, {
+  const res = await fetch(`${base}/price?network=${networkConfig().network}&asset=${contract}&referenceCurrency=USD`, {
     headers: { authorization: `Bearer ${key}`, accept: "application/json" },
     signal: AbortSignal.timeout(15_000),
   });
@@ -72,7 +73,7 @@ const soroswapPriceSource: PriceSource = async (asset) => {
   const body = (await res.json()) as { price?: number };
   if (!body.price) throw new Error("Soroswap returned no price");
   // GET /price returns a plain number in the reference currency (not stroops).
-  return { asset, priceUsd: body.price, source: "Soroswap API GET /price?network=testnet", fetchedAt: new Date().toISOString() };
+  return { asset, priceUsd: body.price, source: `Soroswap API GET /price?network=${networkConfig().network}`, fetchedAt: new Date().toISOString() };
 };
 
 export async function fetchPrice(asset: string): Promise<PriceQuote> {

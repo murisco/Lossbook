@@ -1,4 +1,5 @@
 import type { RunRecord } from "./types.ts";
+import { networkConfig } from "./network.ts";
 
 /**
  * Live-swap guardrails for unattended Railway runs (testnet only).
@@ -18,10 +19,13 @@ export function liveSwapSettings(env: NodeJS.ProcessEnv = process.env): LiveSwap
     const n = Number(v);
     return Number.isFinite(n) && n > 0 ? n : dflt;
   };
+  const net = networkConfig(env);
   return {
     enabled: env.LOSSBOOK_LIVE_SWAP === "1",
-    maxSwapXlm: num(env.LOSSBOOK_MAX_SWAP_XLM, 10),
-    dailyCap: Math.floor(num(env.LOSSBOOK_MAX_LIVE_HARVESTS_PER_DAY, 4)),
+    // Hard clamps: mainnet can never exceed 10 XLM/swap or 1 harvest/day,
+    // whatever the env says.
+    maxSwapXlm: Math.min(num(env.LOSSBOOK_MAX_SWAP_XLM, 10), net.maxSwapXlmCap),
+    dailyCap: Math.min(Math.floor(num(env.LOSSBOOK_MAX_LIVE_HARVESTS_PER_DAY, 4)), net.dailyHarvestCap),
     minReserveXlm: num(env.LOSSBOOK_MIN_AGENT_RESERVE_XLM, 5),
   };
 }
@@ -58,7 +62,7 @@ export function planLiveSwap(args: {
   const now = args.now ?? new Date();
   const today = now.toISOString().slice(0, 10);
   const liveToday = args.runs.filter(
-    (r) => r.startedAt.slice(0, 10) === today && r.decision.action === "harvest" && r.swap?.mode === "live-testnet",
+    (r) => r.startedAt.slice(0, 10) === today && r.decision.action === "harvest" && (r.swap?.mode === "live-testnet" || r.swap?.mode === "live-mainnet"),
   ).length;
   if (liveToday >= s.dailyCap) {
     return { action: "skip", swapAmountXlm: 0, reason: `Daily live-harvest cap reached (${liveToday}/${s.dailyCap} UTC) — loss NOT booked.` };
@@ -74,14 +78,14 @@ export function planLiveSwap(args: {
   return {
     action: "live",
     swapAmountXlm,
-    reason: `Live testnet swap capped at ${swapAmountXlm} XLM of ${args.lotAmountXlm} XLM lot (max ${s.maxSwapXlm}/swap, ${liveToday + 1}/${s.dailyCap} today).`,
+    reason: `Live swap capped at ${swapAmountXlm} XLM of ${args.lotAmountXlm} XLM lot (max ${s.maxSwapXlm}/swap, ${liveToday + 1}/${s.dailyCap} today).`,
   };
 }
 
 /** Native XLM balance from Horizon testnet; null on any failure (fail-closed). */
 export async function fetchAgentBalanceXlm(publicKey: string, fetchFn: typeof fetch = fetch): Promise<number | null> {
   try {
-    const base = process.env.STELLAR_HORIZON_URL ?? "https://horizon-testnet.stellar.org";
+    const base = networkConfig().horizonUrl;
     const res = await fetchFn(`${base}/accounts/${publicKey}`);
     if (!res.ok) return null;
     const body = (await res.json()) as { balances?: { asset_type: string; balance: string }[] };

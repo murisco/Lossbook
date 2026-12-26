@@ -32,7 +32,7 @@ export function missedRunsBetween(lastRunAt: string | null, now: Date, interval:
 export async function tick(now: Date = new Date()): Promise<void> {
   const before = await loadState();
   const missed = missedRunsBetween(before.lastRunAt, now, intervalMs());
-  const record = await runOnce(process.env.LOSSBOOK_DEMO_PRICE_USD ? "demo" : "live-testnet");
+  const record = await runOnce(process.env.LOSSBOOK_DEMO_PRICE_USD ? "demo" : process.env.LOSSBOOK_NETWORK === "mainnet" ? "live-mainnet" : "live-testnet");
   if (missed > 0) {
     const state = await loadState();
     state.missedRuns = (state.missedRuns ?? 0) + missed;

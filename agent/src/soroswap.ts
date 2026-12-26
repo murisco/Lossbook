@@ -1,4 +1,5 @@
 import { Keypair, Networks, TransactionBuilder } from "@stellar/stellar-sdk";
+import { networkConfig } from "./network.ts";
 
 /**
  * Soroswap Aggregator API adapter (testnet-first, dry-run by default).
@@ -38,7 +39,7 @@ export type FetchFn = typeof fetch;
 
 export interface SoroswapConfig {
   apiBase: string;
-  network: "testnet";
+  network: "testnet" | "mainnet";
   apiKey: string | null;
   /** true unless LOSSBOOK_LIVE_SWAP=1 — quote/build only, never sign/send. */
   dryRun: boolean;
@@ -53,20 +54,17 @@ export interface SoroswapConfig {
 export const TESTNET_XLM_SAC = "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC";
 
 export function soroswapConfig(env: NodeJS.ProcessEnv = process.env): SoroswapConfig {
-  const network = env.SOROSWAP_NETWORK ?? "testnet";
-  if (network !== "testnet") {
-    throw new Error(
-      `Refusing SOROSWAP_NETWORK=${network}: this build is testnet-only. Mainnet needs a separate, explicit owner-approved change.`,
-    );
-  }
+  // Mainnet only via the hard gate in network.ts (explicit opt-in, separate
+  // mainnet data dir, no demo price). Default stays testnet.
+  const net = networkConfig(env);
   return {
     apiBase: env.SOROSWAP_API_BASE ?? "https://api.soroswap.finance",
-    network: "testnet",
+    network: net.network,
     apiKey: env.SOROSWAP_API_KEY ?? null,
     dryRun: env.LOSSBOOK_LIVE_SWAP !== "1",
     slippageBps: Number(env.SOROSWAP_SLIPPAGE_BPS ?? 50),
-    assetIn: env.SOROSWAP_ASSET_IN ?? TESTNET_XLM_SAC,
-    assetOut: env.SOROSWAP_ASSET_OUT ?? null,
+    assetIn: env.SOROSWAP_ASSET_IN ?? net.xlmSac,
+    assetOut: env.SOROSWAP_ASSET_OUT ?? net.usdcSac,
     from: env.LOSSBOOK_AGENT_PUBLIC ?? null,
   };
 }
@@ -154,7 +152,7 @@ export async function quoteSwap(
       assetOut: args.assetOut,
       amount: toStroops(args.amountInUnits),
       tradeType: args.tradeType ?? "EXACT_IN",
-      protocols: ["soroswap"], // testnet routes through Soroswap pools only
+      protocols: cfg.network === "mainnet" ? ["soroswap", "aqua", "sushi", "comet", "curve", "sdex"] : ["soroswap"],
       slippageBps: cfg.slippageBps,
     },
     fetchFn,
@@ -183,8 +181,8 @@ export async function buildSwapXdr(
 }
 
 /** Sign the API-built envelope exactly as returned. Never re-simulate it. */
-export function signSwapXdr(xdr: string, secret: string): string {
-  const tx = TransactionBuilder.fromXDR(xdr, Networks.TESTNET);
+export function signSwapXdr(xdr: string, secret: string, network: "testnet" | "mainnet" = "testnet"): string {
+  const tx = TransactionBuilder.fromXDR(xdr, network === "mainnet" ? Networks.PUBLIC : Networks.TESTNET);
   tx.sign(Keypair.fromSecret(secret));
   return tx.toXDR();
 }
@@ -200,7 +198,7 @@ export async function sendSignedXdr(
 }
 
 export interface HarvestSwapResult {
-  mode: "dry-run" | "live-testnet";
+  mode: "dry-run" | "live-testnet" | "live-mainnet";
   sellQuote: SwapQuote;
   rebuyQuote: SwapQuote | null;
   sellTxHash: string | null;
@@ -260,7 +258,7 @@ export async function executeHarvestSwap(
   }
   // Build immediately after quoting: Soroban XDR is valid ~180 seconds.
   const sellXdr = await buildSwapXdr(cfg, sellQuote, cfg.from, fetchFn);
-  const sell = await sendSignedXdr(cfg, signSwapXdr(sellXdr, secret), fetchFn);
+  const sell = await sendSignedXdr(cfg, signSwapXdr(sellXdr, secret, cfg.network), fetchFn);
 
   let rebuyQuote: SwapQuote;
   let rebuy: { txHash: string | null };
@@ -271,14 +269,14 @@ export async function executeHarvestSwap(
       fetchFn,
     );
     const rebuyXdr = await buildSwapXdr(cfg, rebuyQuote, cfg.from, fetchFn);
-    rebuy = await sendSignedXdr(cfg, signSwapXdr(rebuyXdr, secret), fetchFn);
+    rebuy = await sendSignedXdr(cfg, signSwapXdr(rebuyXdr, secret, cfg.network), fetchFn);
   } catch (err) {
     throw new Error(
       `Sell leg settled (tx ${sell.txHash ?? "unknown"}) but rebuy failed — position is currently in USDC/test token, NOT re-bought. Cause: ${(err as Error).message}`,
     );
   }
   return {
-    mode: "live-testnet",
+    mode: cfg.network === "mainnet" ? "live-mainnet" : "live-testnet",
     sellQuote,
     rebuyQuote,
     sellTxHash: sell.txHash,
@@ -337,9 +335,9 @@ export async function executeSwapLeg(
   const secret = args.signerSecret ?? process.env.LOSSBOOK_AGENT_SECRET ?? null;
   if (!secret || !cfg.from) throw new Error("Live swap needs LOSSBOOK_AGENT_SECRET and LOSSBOOK_AGENT_PUBLIC in env (testnet agent account).");
   const xdr = await buildSwapXdr(cfg, quote, cfg.from, fetchFn);
-  const sent = await sendSignedXdr(cfg, signSwapXdr(xdr, secret), fetchFn);
+  const sent = await sendSignedXdr(cfg, signSwapXdr(xdr, secret, cfg.network), fetchFn);
   return {
-    mode: "live-testnet", sellQuote: quote, rebuyQuote: null,
+    mode: cfg.network === "mainnet" ? "live-mainnet" : "live-testnet", sellQuote: quote, rebuyQuote: null,
     sellTxHash: sell ? sent.txHash : null,
     rebuyTxHash: sell ? null : sent.txHash,
     proceedsUnits,

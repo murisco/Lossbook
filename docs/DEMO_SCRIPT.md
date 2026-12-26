@@ -1,62 +1,31 @@
 # Demo video script (60–90 seconds)
 
-Format: screen recording, dashboard + terminal. Plain English, no hype
-claims, show numbers and proof. Record after live proof placeholders are
-filled; bracketed lines swap in real values.
+Screen recording on phone (Varial app browser) + site. Plain English,
+honest labels: Stellar **testnet**, disclosed demo price for the book,
+real testnet swap hashes. Refresh proof numbers on recording day.
 
----
+**[0:00–0:10 Hook]** "This is LossBook. An agent on Stellar that books
+your crypto losses for tax — while you keep the coin." Show hero +
+proof cards (checks / harvests / $220 booked / 0 missed).
 
-**[0:00–0:10 — Hook, dashboard hero]**
-> "This is LossBook. An agent on Stellar that books your crypto losses for
-> tax — while you keep the coin."
+**[0:10–0:25 Problem + capped permission]** "Holders sit on losses that
+could offset taxable gains, but booking them means FIFO maths and
+swapping out and back by hand. With LossBook you sign one capped
+permission into your own Soroban vault: max per harvest, loss
+threshold, expiry, pause. The contract enforces it on-chain."
 
-Show: "Book the loss. Keep the coin." + proof cards (runs / harvests /
-losses booked / missed runs).
+**[0:25–0:45 Connect + deposit]** Connect Wallet → WalletConnect →
+Open wallet app → approve on Testnet → deposit 1–10 test XLM → green
+SUCCESS toast. "Signing stays in my wallet. LossBook never sees keys."
 
-**[0:10–0:25 — The problem + capped permission]**
-> "Holders sit on losses that could offset taxable gains, but booking them
-> means FIFO maths and swapping out and back by hand. With LossBook you
-> sign one capped permission: max amount per harvest, loss threshold,
-> expiry, and a kill switch. The Soroban vault enforces it on-chain."
+**[0:45–1:05 Agent + proof]** "Every 30 minutes the agent checks FIFO
+lots. When a loss is worth booking it swaps to USDC and straight back
+on Soroswap testnet — here are the sell and rebuy hashes, the vault
+contract, checks chart, and the downloadable tax CSV."
 
-Show: seeded FIFO lots table (1,000 XLM @ $0.42, 500 @ $0.38), policy.
+**[1:05–1:20 Honesty + close]** "Testnet only, disclosed demo price,
+not tax advice. Country modes: instant buyback or 31-day delayed.
+Try it in 2 minutes on the live site. Book the loss. Keep the coin."
 
-**[0:25–0:45 — Agent run]**
-> "Every 30 minutes the agent checks your lots against the price — every
-> number shows its source. Watch one check now."
-
-Click **Run demo agent check**. Narrate the decision:
-> "First lot is down 29 percent at the disclosed demo price. Estimated
-> benefit beats swap cost, so it harvests: swaps to USDC and straight
-> back. $120 loss booked, position kept, new cost basis $0.30."
-
-Show: decision banner, updated lots (rebuy lot), proof cards increment.
-
-**[0:45–1:05 — Proof]**
-> "Every run — harvest or skip — goes in the public proof log with its
-> reason, and the run hash is anchored on Stellar testnet. Here's the
-> transaction. And here's the tax-ready CSV: FIFO method, price source,
-> proof hash on every row."
-
-Show: run log row → stellar.expert testnet tx [PLACEHOLDER: real hash] →
-`data/tax-export.csv`. If live Soroswap legs are done, show sell/rebuy txs
-here instead of the simulated-swap note.
-
-**[1:05–1:20 — Honesty + close]**
-> "Testnet only, no real money, and this is not tax advice — LossBook
-> records the loss; your tax position is yours to confirm. It's built for
-> Global country modes: instant buyback (NG/US/Other) vs 31-day delayed buyback (UK/CA/AU), FIFO lots
-> gains. Try it yourself: `npm run demo`. Book the loss. Keep the coin."
-
-Show: README proof table + repo URL [PLACEHOLDER].
-
----
-
-## Recording checklist
-
-- [ ] Fresh demo state (`npm run demo`) so numbers match the script
-- [ ] Proof-anchor tx link opens on stellar.expert (testnet)
-- [ ] No secrets, API keys or `.env` values on screen
-- [ ] Say "simulated swap / disclosed demo price" out loud if live Soroswap
-      legs are not yet verified — do not imply a live swap happened
-- [ ] Captions on; keep under 90 seconds
+Checklist: fresh refresh, numbers match site, no secrets on screen,
+say testnet + demo price out loud, captions on, under 90 seconds.

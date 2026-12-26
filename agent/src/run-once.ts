@@ -23,7 +23,7 @@ export function harvestKey(decision: HarvestDecision): string | null {
 }
 
 /** One agent run: price check -> FIFO decision -> swap -> proof anchor -> persist. */
-export async function runOnce(mode: "demo" | "live-testnet"): Promise<RunRecord> {
+export async function runOnce(mode: "demo" | "live-testnet" | "live-mainnet"): Promise<RunRecord> {
   const state = await loadState();
   const price = await fetchPrice(state.policy.asset);
   // 31-day country modes: execute any scheduled buyback that is now due.

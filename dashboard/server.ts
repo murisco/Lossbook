@@ -3,7 +3,7 @@ import { createServer, type IncomingMessage } from "node:http";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { unrealised } from "../agent/src/fifo.ts";
-import { loadState } from "../agent/src/store.ts";
+import { loadState, taxCsv } from "../agent/src/store.ts";
 import {
   WalletError,
   buildCreateVaultXdr,
@@ -78,6 +78,12 @@ const server = createServer(async (req, res) => {
         countries: Object.values(COUNTRY_MODES),
         country: countryMode(state.policy.country),
       });
+      return;
+    }
+    if (url.pathname === "/api/tax.csv") {
+      const state = await loadState();
+      res.writeHead(200, { "content-type": "text/csv; charset=utf-8", "content-disposition": 'attachment; filename="lossbook-tax-export.csv"' });
+      res.end(taxCsv(state));
       return;
     }
     if (url.pathname === "/api/demo/run" && req.method === "POST") {
@@ -162,6 +168,7 @@ const server = createServer(async (req, res) => {
       sendJson(res, 200, await submitSignedXdr(body.signedXdr));
       return;
     }
+    if (url.pathname.startsWith("/api/")) { sendJson(res, 404, { error: "Unknown API route." }); return; }
     const html = await readFile(join(here, "index.html"), "utf8");
     res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
     res.end(html);

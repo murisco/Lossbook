@@ -18,9 +18,9 @@ Built for **Stellar Hacks: Full Orbit** (DoraHacks, Dec 2026). Testnet only in t
 | Testnet owner account | `GDOQR27Q3H7AQ46PWCBPMIFA7ULWFPXWC55KBQV3RX6OT2NZMO2RNZJP` (Friendbot tx `6d89fdd2…a0685`) |
 | Testnet agent account | `GDH2636GEZKFSOU6MRDLTVE6DY3DE5NOMCGQT4X7OREZ5AS3YESQMRJF` (Friendbot tx `58389701…741cc`) |
 | Demo run | HARVEST decision, $120.00 loss booked on 1,000 XLM, position kept (`data/run-log.json`, `data/tax-export.csv`) |
-| Tests | Agent: 41/41 pass (`npm test`, incl. mocked Soroswap, scheduler, wallet + Friendbot). Contract: 3/3 pass (`cargo test`, soroban-sdk 25) |
+| Tests | Agent: 45/45 pass (`npm test`, incl. mocked Soroswap, scheduler, wallet + Friendbot). Contract: 3/3 pass (`cargo test`, soroban-sdk 25) |
 | Soroswap testnet swap | ✅ **Live-verified 2026-12-23**: 10 XLM → 1.1290183 USDC ([sell tx](https://stellar.expert/explorer/testnet/tx/09fbf71ed3ab356c9e1d9e6ade2d593d2a08e33fb9fad6bdd7833f1adb9ba672)) → 9.9400916 XLM ([rebuy tx](https://stellar.expert/explorer/testnet/tx/dc18972b7cb2152a6454d81c0fb6ed7dc07c87ea250b4020bd52e691cdacac5d)), both SUCCESS (`data/live-swap-proof.json`). First **unattended** live run on Railway 2026-12-23 14:45 UTC: agent harvested at disclosed demo price $0.26, capped slice 10 XLM sold ([sell tx](https://stellar.expert/explorer/testnet/tx/5429bb96a8eed7dce73082adf590e46db5d06961e2b7fe44b2790eb38bfca7f3)) and 9.9400907 XLM rebought ([rebuy tx](https://stellar.expert/explorer/testnet/tx/51b2821c54b5589bf3e10bb3c7b76a7df23410c5877d0a2752343ec933c95ade)), both SUCCESS; $40 loss booked on the 1,000 XLM lot, position kept. |
-| Agent scheduler | `npm run agent` — 30-min loop, missed-run detection, idempotency guard; runs/missed _PLACEHOLDER at submission_ |
+| Agent scheduler | `npm run agent` — 30-min loop, missed-run detection, idempotency guard; 156 checks, 4 harvests, $220 losses booked, 0 missed as of 2026-12-26 11:38 WAT (live `/api/state`); refresh at submission |
 
 ## How it works
 
@@ -90,13 +90,13 @@ budget, price source, country mode).
 - ✅ 30-minute agent scheduler with missed-run detection, price-source fallback (demo → CoinGecko → Soroswap, fail-closed) and an idempotency guard so the same lots are never harvested twice
 - ✅ Live Soroswap testnet round-trip verified (see proof table); unattended live swaps on Railway enabled by owner 2026-12-23 with hard caps (10 XLM/harvest, 4 live harvests/day, 5 XLM agent reserve, kill switch `LOSSBOOK_LIVE_SWAP`, fail-closed SKIP if key/secret missing); run log shows capped swap amount vs lot amount with sell/rebuy hash links
 - ✅ Vault deployed to Stellar testnet ([`CBUURFXOXQDRN5TMCSCYN3RY53DDBGQXXB6MOGSQXSEWXQCKAFPJCFOF`](https://stellar.expert/explorer/testnet/contract/CBUURFXOXQDRN5TMCSCYN3RY53DDBGQXXB6MOGSQXSEWXQCKAFPJCFOF)): initialized with capped policy, 100 XLM deposited, agent harvest receipt #0 recorded and verified on-chain (`scripts/deploy-testnet.mjs`, `data/deployment-testnet.json`)
-- ✅ Varial Wallet (formerly Freighter) connect (testnet): connect/disconnect states, wrong-network guard, wallet + live vault balances, purchase-lot loss preview, and deposit flow — server builds the unsigned Soroban deposit XDR, Varial signs, server submits and returns the tx hash. Signing never leaves the wallet; shared demo vault, withdraw is owner-only, deposit small test amounts only
+- ✅ Varial Wallet (formerly Freighter) connect (testnet): connect/disconnect states, wrong-network guard, wallet + live vault balances, purchase-lot loss preview, and deposit flow — server builds the unsigned Soroban deposit XDR, Varial signs, server submits and returns the tx hash. Phone-proven 2026-12-26 inside the Varial app browser: WalletConnect connect + 10 test XLM deposit SUCCESS (tx `96fd6a306bb7…`). Signing never leaves the wallet; shared demo vault, withdraw is owner-only, deposit small test amounts only
 - ✅ Dashboard reads live vault state (`/api/vault`: balance, policy caps, harvest count from Soroban testnet)
-- 🚧 Mainnet: not enabled. No real funds.
+- 🚧 Mainnet: not launched. Gated roadmap code exists default-off (`docs/MAINNET.md`); this submission is testnet, no real funds.
 
 ## Submission pack
 
-- `docs/DORAHACKS.md` — submission draft with proof placeholders + honest limitations
+- `docs/DORAHACKS.md` — submission draft with proof table + honest limitations
 - `docs/DEMO_SCRIPT.md` — 60–90s demo video script
 - `docs/SOROSWAP.md` — swap wiring, env config, trustline/slippage/API-key notes
 - `docs/ARCHITECTURE.md`, `docs/DEMO.md` — design and judge walkthrough

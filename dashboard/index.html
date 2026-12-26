@@ -399,7 +399,7 @@
       <div class="guide-step"><div class="n">5</div><h3>Deposit a small amount</h3>
         <p>Deposit e.g. <strong>1–10 test XLM</strong> and sign in whichever wallet you connected — phone app or desktop. You get a transaction hash with a Stellar Expert link. Or tap <strong>Create my vault</strong> to deploy your own vault and be its owner.</p></div>
       <div class="guide-step"><div class="n">6</div><h3>Check the proof</h3>
-        <p>Scroll to the <a href="#runs">agent run log</a> and <a href="#onchain">on-chain proof</a>: <span class="mono">live-testnet</span> sell + rebuy hashes, the vault contract, and the tax-ready CSV in the repo.</p></div>
+        <p>Scroll to the <a href="#runs">agent run log</a> and <a href="#onchain">on-chain proof</a>: <span class="mono">live-testnet</span> sell + rebuy hashes, the vault contract, and the downloadable tax-ready CSV.</p></div>
     </div>
     <div class="warn guide-notes">Honest notes: this is a <strong>shared demo vault</strong> on Stellar testnet — deposits are real testnet transactions but withdraw is owner-only by contract design, so deposit small test amounts only, never real funds. The book uses a <strong>disclosed demo XLM price</strong> (shown in the portfolio panel); live Soroswap testnet swaps are capped at 10 XLM per harvest. Estimates only — <strong>not tax advice</strong>.</div>
   </section>
@@ -584,7 +584,7 @@
           <tbody id="runsBody"><tr><td colspan="5" class="empty">Loading runs…</td></tr></tbody>
         </table>
       </div>
-      <p class="note">Harvests export to a tax-ready CSV (<code>data/tax-export.csv</code> in the repo). Swap mode is shown honestly per run — <span class="mono">live-testnet</span> runs link sell + rebuy hashes; the swapped slice is capped at 10 XLM even for larger lots.</p>
+      <p class="note">Harvests export to a tax-ready CSV — <a href="/api/tax.csv" download>download tax-export.csv</a> (also <code>data/tax-export.csv</code> in the repo). Swap mode is shown honestly per run — <span class="mono">live-testnet</span> runs link sell + rebuy hashes; the swapped slice is capped at 10 XLM even for larger lots.</p>
     </div>
   </section>
 
@@ -602,7 +602,7 @@
         <div class="kv"><span>Deposited</span><b>100 XLM</b></div>
         <div class="kv"><span>Harvest receipts on-chain</span><b>1 (receipt #0, verified)</b></div>
         <div class="kv"><span>Policy caps</span><b>Max 100 XLM / harvest · ≥10% loss · expiry set</b></div>
-        <div class="kv"><span>Tests</span><b>41/41 agent · 3/3 contract</b></div>
+        <div class="kv"><span>Tests</span><b>45/45 agent · 3/3 contract</b></div>
       </div>
       <div class="card">
         <h3>Transactions</h3>
