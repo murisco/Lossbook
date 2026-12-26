@@ -20,7 +20,7 @@ You sign one capped permission. Every 30 minutes LossBook compares what you paid
 | First unattended harvest | 2026-12-23 14:45 UTC, agent alone: capped 10 XLM slice sold ([tx](https://stellar.expert/explorer/testnet/tx/5429bb96a8eed7dce73082adf590e46db5d06961e2b7fe44b2790eb38bfca7f3)), 9.9400907 XLM rebought ([tx](https://stellar.expert/explorer/testnet/tx/51b2821c54b5589bf3e10bb3c7b76a7df23410c5877d0a2752343ec933c95ade)); $40 loss booked, position kept |
 | Phone-proven wallet flow | 2026-12-26 inside Varial app browser: Connect Wallet → WalletConnect → deposit **10 test XLM SUCCESS** (tx `96fd6a306bb7…`) |
 | Tax CSV | Downloadable live: [`/api/tax.csv`](https://lossbook-production.up.railway.app/api/tax.csv) |
-| Tests | Agent/dashboard **55/55** (`npm test`) · Contract **4/4** (`cargo test`) |
+| Tests | Agent/dashboard **58/58** (`npm test`) · Contract **4/4** (`cargo test`) |
 
 ## Try it in 2 minutes (no real money)
 
@@ -54,7 +54,7 @@ Crypto holders sitting on unrealised losses pay more tax than they need to. Book
 - **Global country modes** — instant vs 31-day rebuy, per-country CSV notes
 - **Any-wallet connect** — WalletConnect apps (Varial/Lobstr/xBull), browser extension, Albedo, labelled view-only fallback; phone + desktop
 - **Per-depositor ledger + withdraw own** — deposit credited to your address; withdraw yourself anytime, owner cannot touch your credit
-- **Create my vault** — per-user vault from same WASM, you own pause
+- **Create my vault + agent monitoring** — per-user vault from same WASM, you own pause; deposit + add purchase lot registers vault/owner/lot/country with the server (persisted), agent checks every 30 minutes and **Check my vault now** tests instantly. Shared-vault deposits register the same way. On a ≥10% loss where benefit beats cost and policy is not paused, capped live testnet swap (≤10 XLM slice via agent account) + `record_harvest` receipt on your vault, lot basis updated, run-log/CSV proof
 - **No-wallet simulator, checks chart, decision explanation** with safety checks
 - **Holdings auto-read** from Horizon, Friendbot funding, live vault state
 - **Tax-ready CSV download** + public run log with explorer links

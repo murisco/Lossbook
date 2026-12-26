@@ -600,16 +600,18 @@
 
       <div class="card wallet-card">
         <h3>Add a purchase lot</h3>
-        <p class="sub2">Tell LossBook what you paid. It previews your unrealised loss at the demo price and whether the agent would harvest it. Saved only in this browser.</p>
+        <p class="sub2">Tell LossBook what you paid. It previews your unrealised loss at the demo price and whether the agent would harvest it. Connect + deposit, then this registers your vault and lot with the agent for 30-minute monitoring.</p>
         <form id="lotForm">
           <div class="form-row">
             <div class="field"><label for="lotAmount">Amount (XLM)</label><input id="lotAmount" type="number" inputmode="decimal" min="0" step="any" placeholder="1000" required /></div>
             <div class="field"><label for="lotCost">Cost / XLM ($)</label><input id="lotCost" type="number" inputmode="decimal" min="0" step="any" placeholder="0.42" required /></div>
             <div class="field"><label for="lotDate">Bought on</label><input id="lotDate" type="date" required /></div>
           </div>
-          <button class="btn btn-ghost" type="submit" style="width:100%;justify-content:center">Preview my loss</button>
+          <button class="btn btn-ghost" type="submit" style="width:100%;justify-content:center">Save lot & start monitoring</button>
         </form>
         <div class="preview" id="lotPreview"></div>
+        <div class="bal" style="margin-top:14px"><div class="label">Agent monitoring</div><div class="num" id="monitorTitle" style="font-size:20px">Not registered yet</div><div class="sub" id="monitorStatus">Deposit into your vault (or shared vault), add a purchase lot, and the agent checks every 30 minutes.</div></div>
+        <button class="btn btn-primary" id="checkVaultBtn" type="button" style="width:100%;justify-content:center;margin-top:12px">Check my vault now</button>
         <p class="note">Preview uses the disclosed demo price and the demo policy (harvest at ≥10% below cost when estimated benefit beats ~0.6% costs). Estimate only — not tax advice.</p>
       </div>
     </div>
@@ -736,7 +738,7 @@
         <div class="kv"><span>Deposited</span><b>100 XLM</b></div>
         <div class="kv"><span>Harvest receipts on-chain</span><b>1 (receipt #0, verified)</b></div>
         <div class="kv"><span>Policy caps</span><b>Max 100 XLM / harvest · ≥10% loss · expiry set</b></div>
-        <div class="kv"><span>Tests</span><b>55/55 agent · 4/4 contract</b></div>
+        <div class="kv"><span>Tests</span><b>58/58 agent · 4/4 contract</b></div>
       </div>
       <div class="card">
         <h3>Transactions</h3>
@@ -961,7 +963,7 @@
         `<div class="run-head"><span class="badge-decision ${harvest ? "harvest" : "skip"}">${harvest ? "● HARVEST" : "○ SKIP"}</span>` +
         `<time class="run-time">${esc(fmtTime(r.startedAt))} UTC</time></div>` +
         `<p class="run-reason">${esc(plainRunReason(r))}</p>` +
-        `<div class="run-meta"><span>${esc(plainSwapLabel(r))}</span>` +
+        `<div class="run-meta"><span>${esc(r.scope?.label ?? "Demo book")} · ${esc(plainSwapLabel(r))}</span>` +
         (proofLinks ? `<span class="proof-links">${proofLinks}</span>` : `<span>${harvest ? "Simulated — no transaction" : "No transaction — nothing was sent"}</span>`) +
         `</div></article>`;
     }).join("") : `<div class="run-empty">${runsFilter === "harvests" ? "No harvests yet." : "No runs yet — press “Try demo run”."}</div>`;
@@ -1286,6 +1288,7 @@
     refreshVault();
     loadHoldings(wallet.address);
     renderMyVaultNote();
+    refreshMonitor();
   }
   async function loadHoldings(address) {
     try {
@@ -1426,6 +1429,7 @@
       announceResult("✅ Deposited " + esc(build.amountXlm) + " test XLM. Tx: <a href=\"" + esc(sub.explorerUrl) + "\" target=\"_blank\" rel=\"noreferrer\">" + esc(sub.hash.slice(0, 12)) + "… ↗</a> (" + esc(sub.status) + ")",
         "✅ Deposited " + build.amountXlm + " test XLM — SUCCESS", "ok");
       await Promise.all([fetchWalletBalance(wallet.address), refreshVault(), load().catch(() => {})]);
+      await registerMonitoring();
     } catch (err) {
       announceResult("Deposit failed: " + esc(err.message), "Deposit failed: " + err.message, "err");
     } finally { btn.disabled = wallet.viewOnly || wallet.passphrase !== TESTNET_PASSPHRASE; }
@@ -1481,12 +1485,54 @@
         ? "🤖 <strong>Agent would HARVEST:</strong> loss passes the 10% threshold and estimated benefit " + money(estBenefit) + " beats est. costs " + money(estCost) + ". Loss booked, coin kept, new basis " + money(price) + "/XLM."
         : "🤖 <strong>Agent would SKIP for now:</strong> " + (pnl >= 0 ? "no loss to book." : lossBps < 1000 ? "loss is under the 10% threshold." : "estimated benefit does not beat swap costs yet."));
   }
-  $("lotForm").addEventListener("submit", (e) => {
+  function savedLot() { try { return JSON.parse(localStorage.getItem("lossbook-lot") || "null"); } catch { return null; } }
+  function renderMonitor(reg) {
+    if (!reg) { $("monitorTitle").textContent = "Not registered yet"; return; }
+    $("monitorTitle").textContent = "👁 " + (reg.label || "Monitoring your vault");
+    $("monitorStatus").innerHTML = "Last check: <strong>" + esc(reg.lastCheckAt ? new Date(reg.lastCheckAt).toLocaleString() : "not yet") + "</strong> · Next: <strong>" +
+      esc(reg.nextCheckAt ? new Date(reg.nextCheckAt).toLocaleString() : "—") + "</strong>" +
+      (reg.lastResult ? "<br>" + esc(reg.lastResult) : "<br>Agent checks every 30 minutes; tap Check my vault now to test instantly.");
+  }
+  async function refreshMonitor() {
+    if (!wallet.address) return;
+    try { const qs = new URLSearchParams({ address: wallet.address }); if (myVaultId()) qs.set("contractId", myVaultId());
+      const j = await (await fetch("/api/user-vault/status?" + qs)).json(); renderMonitor(j.registration); } catch {}
+  }
+  async function registerMonitoring() {
+    const lot = savedLot();
+    if (!wallet.address || wallet.viewOnly || !lot) { refreshMonitor(); return null; }
+    const res = await fetch("/api/user-vault/register", { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ address: wallet.address, contractId: myVaultId() || undefined, country: selectedCountry(), lot }) });
+    const j = await res.json();
+    if (!res.ok) { $("monitorTitle").textContent = "Not monitoring yet"; $("monitorStatus").textContent = j.error || "Deposit first, then save your lot."; return null; }
+    renderMonitor(j.registration);
+    toast("👁 Monitoring your vault — agent checks every 30 minutes.", "ok", 6000);
+    return j.registration;
+  }
+  $("checkVaultBtn").addEventListener("click", async () => {
+    const btn = $("checkVaultBtn"); btn.disabled = true; btn.textContent = "Checking your vault…";
+    try {
+      if (!wallet.address) throw new Error("Connect Wallet first.");
+      await registerMonitoring();
+      const res = await fetch("/api/user-vault/check", { method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ address: wallet.address, contractId: myVaultId() || undefined }) });
+      const j = await res.json(); if (!res.ok) throw new Error(j.error || "Check failed.");
+      renderMonitor(j.registration);
+      const r = j.run;
+      announceResult((r.decision.action === "harvest" ? "✅ HARVEST: " : "⏭ SKIP: ") + esc(r.decision.reason) +
+        (r.swap && r.swap.sellTxHash ? " Sell proof ↗" : "") + (r.proofExplorerUrl ? ' · <a href="' + esc(r.proofExplorerUrl) + '" target="_blank" rel="noreferrer">Vault receipt ↗</a>' : ""),
+        (r.decision.action === "harvest" ? "✅ Harvest booked in your vault" : "⏭ No harvest yet — see reason"), r.decision.action === "harvest" ? "ok" : "");
+      await Promise.all([refreshVault(), load().catch(() => {})]);
+    } catch (e) { announceResult("Vault check failed: " + esc(e.message), "Vault check failed: " + e.message, "err"); }
+    finally { btn.disabled = false; btn.textContent = "Check my vault now"; }
+  });
+  $("lotForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const amount = Number($("lotAmount").value), cost = Number($("lotCost").value), date = $("lotDate").value;
     if (!(amount > 0) || !(cost > 0) || !date) return;
     try { localStorage.setItem("lossbook-lot", JSON.stringify({ amount, cost, date })); } catch {}
     previewLot(amount, cost, date);
+    await registerMonitoring();
   });
   try {
     const saved = JSON.parse(localStorage.getItem("lossbook-lot") || "null");

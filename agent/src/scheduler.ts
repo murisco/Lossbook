@@ -43,6 +43,12 @@ export async function tick(now: Date = new Date()): Promise<void> {
     `[agent] ${record.startedAt} ${record.decision.action.toUpperCase()} — ${record.decision.reason}` +
       (record.proofTxHash ? ` proof=${record.proofTxHash}` : " proof=none"),
   );
+  try {
+    const { checkDueUserVaults } = await import("./user-vaults.ts");
+    const { readVault } = await import("../../dashboard/wallet.ts");
+    const userRuns = await checkDueUserVaults({ readVault: (cid, owner) => readVault(cid, owner), now });
+    for (const r of userRuns) console.log(`[agent] user-vault ${r.scope?.contractId} ${r.decision.action.toUpperCase()} — ${r.decision.reason}`);
+  } catch (e) { console.error(`[agent] user-vault checks failed: ${(e as Error).message}`); }
 }
 
 export async function runScheduler(): Promise<void> {

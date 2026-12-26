@@ -54,6 +54,7 @@ export interface RunRecord {
   mode: "demo" | "live-testnet" | "live-mainnet";
   /** Stable key for the lots this run harvested; guards double-harvest. */
   idempotencyKey: string | null;
+  scope?: { kind: "seeded" | "user-vault"; label: string; owner?: string; contractId?: string; registrationId?: string };
   swap: {
     mode: "simulated" | "dry-run" | "live-testnet" | "live-mainnet";
     sellTxHash: string | null;
@@ -76,4 +77,11 @@ export interface ScheduledRebuy {
   status: "scheduled" | "done" | "failed";
   rebuyTxHash?: string | null;
   note?: string;
+}
+
+export interface UserVaultRegistration {
+  id: string; owner: string; contractId: string; shared: boolean; country: string;
+  lots: Lot[]; harvestedKeys: string[]; scheduledRebuys: ScheduledRebuy[];
+  createdAt: string; updatedAt: string; lastCheckAt: string | null; nextCheckAt: string | null;
+  lastResult: string | null; lastRunId: string | null;
 }

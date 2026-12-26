@@ -22,6 +22,9 @@ import { COUNTRY_MODES, countryMode } from "../agent/src/countries.ts";
 import { chartData, explainRun, simulateSamples } from "../agent/src/insights.ts";
 import { liveSwapSettings } from "../agent/src/live-swap.ts";
 import { fetchPrice } from "../agent/src/price.ts";
+import { checkDueUserVaults, publicRegistration, upsertRegistration, verifyVault } from "../agent/src/user-vaults.ts";
+import { saveState } from "../agent/src/store.ts";
+import { validateAddress, validateContractId } from "./wallet.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const port = Number(process.env.PORT ?? 4173);
@@ -73,7 +76,7 @@ const server = createServer(async (req, res) => {
       const liveToday = state.runs.filter((r) => r.startedAt.slice(0, 10) === today && r.decision.action === "harvest" && r.swap?.mode === "live-testnet").length;
       const budget = { liveToday, dailyCap: settings.dailyCap, maxSwapXlm: settings.maxSwapXlm, liveEnabled: settings.enabled };
       sendJson(res, 200, {
-        ...state, price, unrealised: unrealised(state.lots, price), proof, budget,
+        ...state, userVaults: state.userVaults.map((r) => ({ id: r.id, contractId: r.contractId, shared: r.shared, lastCheckAt: r.lastCheckAt, nextCheckAt: r.nextCheckAt, lastResult: r.lastResult })), price, unrealised: unrealised(state.lots, price), proof, budget,
         chart: chartData(state.runs, state.missedRuns ?? 0),
         explanation: explainRun(last, state.policy, budget),
         countries: Object.values(COUNTRY_MODES),
@@ -172,6 +175,51 @@ const server = createServer(async (req, res) => {
     if (url.pathname === "/api/deposit/submit" && req.method === "POST") {
       const body = await readJsonBody(req);
       sendJson(res, 200, await submitSignedXdr(body.signedXdr));
+      return;
+    }
+
+    if (url.pathname === "/api/user-vault/register" && req.method === "POST") {
+      const body = await readJsonBody(req);
+      const owner = validateAddress(body.address);
+      const contractId = body.contractId ? validateContractId(body.contractId) : VAULT_CONTRACT_ID;
+      const lotIn = (body.lot ?? {}) as Record<string, unknown>;
+      const amount = Number(lotIn.amount), cost = Number(lotIn.costPerUnitUsd ?? lotIn.cost);
+      const date = String(lotIn.acquiredAt ?? lotIn.date ?? "");
+      if (!(amount > 0 && amount <= 100000) || !(cost > 0 && cost < 100) || !/^\d{4}-\d{2}-\d{2}/.test(date)) {
+        sendJson(res, 400, { error: "Add a valid purchase lot: amount, cost per XLM and bought-on date." }); return;
+      }
+      const vault = await readVault(contractId, owner);
+      const probe = { id: "", owner, contractId, shared: contractId === VAULT_CONTRACT_ID, country: String(body.country ?? "OTHER"),
+        lots: [], harvestedKeys: [], scheduledRebuys: [], createdAt: "", updatedAt: "", lastCheckAt: null, nextCheckAt: null, lastResult: null, lastRunId: null };
+      const problem = verifyVault(probe, vault);
+      if (problem) { sendJson(res, 400, { error: problem, vault }); return; }
+      const state = await loadState();
+      const reg = upsertRegistration(state, { owner, contractId, shared: contractId === VAULT_CONTRACT_ID,
+        country: String(body.country ?? "OTHER"),
+        lot: { id: `user-lot-${Date.now()}`, asset: "XLM", amount, costPerUnitUsd: cost, acquiredAt: date } });
+      await saveState(state);
+      sendJson(res, 200, { ok: true, registration: publicRegistration(reg), vault });
+      return;
+    }
+    if (url.pathname === "/api/user-vault/status" && req.method === "GET") {
+      const owner = validateAddress(url.searchParams.get("address"));
+      const contractId = url.searchParams.get("contractId") ? validateContractId(url.searchParams.get("contractId")) : VAULT_CONTRACT_ID;
+      const state = await loadState();
+      const reg = state.userVaults.find((r) => r.owner === owner && r.contractId === contractId);
+      sendJson(res, 200, { registered: Boolean(reg), registration: reg ? publicRegistration(reg) : null });
+      return;
+    }
+    if (url.pathname === "/api/user-vault/check" && req.method === "POST") {
+      const body = await readJsonBody(req);
+      const owner = validateAddress(body.address);
+      const contractId = body.contractId ? validateContractId(body.contractId) : VAULT_CONTRACT_ID;
+      const state0 = await loadState();
+      const reg0 = state0.userVaults.find((r) => r.owner === owner && r.contractId === contractId);
+      if (!reg0) { sendJson(res, 404, { error: "Vault not registered yet. Deposit and add a purchase lot first." }); return; }
+      const runs = await checkDueUserVaults({ readVault: (cid, o) => readVault(cid, o) }, reg0.id);
+      const state = await loadState();
+      const reg = state.userVaults.find((r) => r.id === reg0.id);
+      sendJson(res, 200, { ok: true, run: runs[0] ?? null, registration: reg ? publicRegistration(reg) : null });
       return;
     }
     if (url.pathname.startsWith("/api/")) { sendJson(res, 404, { error: "Unknown API route." }); return; }
