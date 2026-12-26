@@ -1357,8 +1357,11 @@
       const links = wcDeepLinks(uri);
       const buttons = links.map((l, i) =>
         "<a class='btn wc-open " + (i === 0 ? "btn-primary" : "btn-ghost") + "' href='" + esc(l.href) + "'>" + esc(l.label) + "</a>").join("");
+      const inWalletBrowser = detectWalletEnv().inVarialBrowser;
       wcPanel("<div class='wc-panel'><h4>WalletConnect</h4>" +
-        "<p>Open your wallet app and approve on <strong>Testnet</strong>." +
+        (inWalletBrowser
+          ? "<p>You're in your wallet browser. Tap <strong>Open wallet app</strong> and approve on <strong>Testnet</strong>, then come back to this tab.</p>"
+          : "<p>Open your wallet app and approve on <strong>Testnet</strong>.") +
         (isMobile ? "" : " Or scan the QR code with your wallet app.") + "</p>" +
         buttons +
         "<p id='wcHint' hidden><strong>Didn't open?</strong> Use Copy link below — it always works.</p>" +
@@ -1368,7 +1371,8 @@
         "<p><strong>If the button doesn't open your app:</strong><br>" +
         "1. Tap <strong>Copy link</strong> above.<br>" +
         "2. Open your wallet app and tap the <strong>scan / WalletConnect</strong> icon.<br>" +
-        "3. Choose <strong>Paste a WalletConnect URI</strong>, paste, and approve on <strong>Testnet</strong>.<br>" +
+        "3. Choose <strong>Paste a WalletConnect URI</strong> if shown, paste, and approve on <strong>Testnet</strong>.<br>" +
+        "No paste option? Open this site in <strong>Safari</strong> instead and tap <strong>Open wallet app</strong> there.<br>" +
         "Then come back to this tab.</p>" +
         "<div class='spin' aria-hidden='true'></div><p>Waiting for approval…</p></div>");
       document.querySelectorAll(".wc-open").forEach((a) => a.addEventListener("click", () => {
