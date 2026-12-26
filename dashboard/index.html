@@ -230,7 +230,7 @@
     color:var(--text);padding:13px 15px;font-size:16px;font-family:inherit}
   .field input:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:transparent}
   .form-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
-  .wallet-msg{font-size:14px;line-height:1.6;margin-top:14px;color:var(--muted);overflow-wrap:anywhere}
+  .wallet-msg{font-size:14px;line-height:1.6;margin-top:14px;color:var(--muted);overflow-wrap:anywhere;scroll-margin-top:110px}
   .wallet-msg:empty{display:none}
   .wallet-msg.err{color:#ffb3b3}
   .wallet-msg.ok{color:#b8f5dd}
@@ -251,10 +251,10 @@
   .friendbot-row .btn{width:100%;justify-content:center}
   .friendbot-row .note{margin-top:8px}
   [hidden]{display:none!important}
-  .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:200;max-width:min(92vw,560px);
+  .toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:200;max-width:min(92vw,560px);
     background:#0d1d33;border:1px solid var(--line2);border-radius:14px;padding:14px 18px;font-size:14.5px;
     line-height:1.55;color:var(--text);box-shadow:0 18px 50px rgba(0,0,0,.55);text-align:center}
-  .toast.err{border-color:rgba(255,120,120,.55)} .toast.ok{border-color:rgba(46,230,168,.55)}
+  .toast.err{border-color:rgba(255,120,120,.55)} .toast.ok{border-color:rgba(46,230,168,.8);background:#0b2e25;font-weight:700}
   .modal-backdrop{position:fixed;inset:0;z-index:95;background:rgba(3,8,16,.72);display:grid;place-items:center;padding:18px}
   .modal{max-width:520px;width:100%;max-height:92dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;
     background:linear-gradient(160deg,#12263f,#0a182b);border:1px solid var(--line2);
@@ -863,6 +863,10 @@
     clearTimeout(toastTimer);
     if (ms !== 0) toastTimer = setTimeout(() => { el.hidden = true; }, ms || 6000);
   }
+  function hideToast() {
+    clearTimeout(toastTimer); toastTimer = null;
+    $("walletToast").hidden = true;
+  }
   function withTimeout(promise, ms, label) {
     return Promise.race([promise, new Promise((_, rej) =>
       setTimeout(() => rej(new Error(label + " timed out — wallet did not respond.")), ms))]);
@@ -872,6 +876,13 @@
     const el = $("walletMsg");
     el.innerHTML = text || "";
     el.className = "wallet-msg" + (kind ? " " + kind : "");
+  }
+  // Result must be seen without hunting/scrolling: fixed toast now,
+  // inline record kept, and the inline status scrolled into view.
+  function announceResult(html, toastText, kind) {
+    walletMsg(html, kind);
+    toast(toastText, kind, kind === "err" ? 9000 : 6000);
+    try { $("walletMsg").scrollIntoView({ behavior: "smooth", block: "center" }); } catch {}
   }
   function setConnectLabels() {
     if (wallet.connecting) {
@@ -1071,10 +1082,11 @@
       });
       const sub = await subRes.json();
       if (!subRes.ok) throw new Error(sub.error || "Submission failed.");
-      walletMsg("✅ Deposited " + esc(build.amountXlm) + " test XLM. Tx: <a href=\"" + esc(sub.explorerUrl) + "\" target=\"_blank\" rel=\"noreferrer\">" + esc(sub.hash.slice(0, 12)) + "… ↗</a> (" + esc(sub.status) + ")", "ok");
+      announceResult("✅ Deposited " + esc(build.amountXlm) + " test XLM. Tx: <a href=\"" + esc(sub.explorerUrl) + "\" target=\"_blank\" rel=\"noreferrer\">" + esc(sub.hash.slice(0, 12)) + "… ↗</a> (" + esc(sub.status) + ")",
+        "✅ Deposited " + build.amountXlm + " test XLM — SUCCESS", "ok");
       await Promise.all([fetchWalletBalance(wallet.address), refreshVault(), load().catch(() => {})]);
     } catch (err) {
-      walletMsg("Deposit failed: " + esc(err.message), "err");
+      announceResult("Deposit failed: " + esc(err.message), "Deposit failed: " + err.message, "err");
     } finally { btn.disabled = wallet.viewOnly || wallet.passphrase !== TESTNET_PASSPHRASE; }
   });
 
@@ -1399,8 +1411,17 @@
   /** Unified signing: whichever wallet connected signs the XDR. */
   async function signWithWallet(xdr) {
     if (wallet.viewOnly) throw new Error("View-only mode cannot sign. Connect a wallet first.");
+    toast(wallet.provider === "WalletConnect"
+      ? "Approve the signature in your wallet app, then return here…"
+      : "Approve the signature in your wallet…", "", 0);
+    try {
+      return await signWithWalletInner(xdr);
+    } finally {
+      hideToast(); // approve prompt dies the moment signing settles
+    }
+  }
+  async function signWithWalletInner(xdr) {
     if (wallet.provider === "WalletConnect" && wallet.wc) {
-      toast("Approve the signature in your wallet app, then return here…", "", 0);
       const res = await withTimeout(wallet.wc.client.request({
         topic: wallet.wc.topic, chainId: "stellar:testnet",
         request: { method: "stellar_signXDR", params: { xdr } },
@@ -1427,7 +1448,6 @@
     }
     if (wallet.provider === "browser-injected" && window.stellar &&
         typeof window.stellar.signTransaction === "function") {
-      toast("Approve the signature in your wallet…", "", 0);
       return withTimeout(signWithInjected(window.stellar, xdr, wallet.address, TESTNET_PASSPHRASE),
         300000, "Wallet signature");
     }
@@ -1461,11 +1481,13 @@
       const { sub } = await buildSignSubmit("/api/vault/pause/build",
         { address: wallet.address, paused: targetPaused, contractId: myVaultId() || undefined },
         targetPaused ? "pause (kill switch)" : "unpause");
-      walletMsg("✅ Agent " + (targetPaused ? "paused — kill switch on" : "unpaused") + ". Tx: <a href=\"" + esc(sub.explorerUrl) + "\" target=\"_blank\" rel=\"noreferrer\">" + esc(sub.hash.slice(0, 12)) + "… ↗</a>", "ok");
+      announceResult("✅ Agent " + (targetPaused ? "paused — kill switch on" : "unpaused") + ". Tx: <a href=\"" + esc(sub.explorerUrl) + "\" target=\"_blank\" rel=\"noreferrer\">" + esc(sub.hash.slice(0, 12)) + "… ↗</a>",
+        "✅ Agent " + (targetPaused ? "paused — kill switch on" : "unpaused"), "ok");
       await Promise.all([refreshVault(), load().catch(() => {})]);
       renderMyVaultNote();
     } catch (e) {
-      walletMsg("Pause failed: " + esc(e.message) + " Only the vault owner can pause — for the shared demo vault that is the project owner; create your own vault to control pause yourself.", "err");
+      announceResult("Pause failed: " + esc(e.message) + " Only the vault owner can pause — for the shared demo vault that is the project owner; create your own vault to control pause yourself.",
+        "Pause failed: " + e.message, "err");
     } finally { btn.disabled = false; }
   });
   $("createVaultBtn").addEventListener("click", async () => {
@@ -1477,12 +1499,12 @@
       walletMsg("Vault contract created. Now approve initialize (capped policy: max 100 XLM/harvest, ≥10% loss, agent permission)…");
       await buildSignSubmit("/api/vault/initialize/build", { address: wallet.address, contractId }, "initialize your vault");
       try { localStorage.setItem("lossbook-my-vault", contractId); } catch {}
-      walletMsg("🏦 Your vault is live: <a href=\"https://stellar.expert/explorer/testnet/contract/" + esc(contractId) + "\" target=\"_blank\" rel=\"noreferrer\">" + esc(contractId.slice(0, 8)) + "…" + esc(contractId.slice(-6)) + " ↗</a> You are the owner — deposits and pause now target your vault.", "ok");
-      toast("🏦 Your own vault is live on testnet.", "ok");
+      announceResult("🏦 Your vault is live: <a href=\"https://stellar.expert/explorer/testnet/contract/" + esc(contractId) + "\" target=\"_blank\" rel=\"noreferrer\">" + esc(contractId.slice(0, 8)) + "…" + esc(contractId.slice(-6)) + " ↗</a> You are the owner — deposits and pause now target your vault.",
+        "🏦 Your own vault is live on testnet.", "ok");
       await Promise.all([refreshVault(), fetchWalletBalance(wallet.address)]);
       renderMyVaultNote();
     } catch (e) {
-      walletMsg("Create vault failed: " + esc(e.message), "err");
+      announceResult("Create vault failed: " + esc(e.message), "Create vault failed: " + e.message, "err");
     } finally { btn.disabled = false; }
   });
 

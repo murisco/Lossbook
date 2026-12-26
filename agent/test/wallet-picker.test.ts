@@ -86,3 +86,17 @@ test("page: one Connect Wallet label, no special Varial option, no visible diagn
   assert.ok(html.includes("warmWalletConnect"), "sign-client preloaded on page load");
   assert.ok(html.includes("restoreWalletConnectSession"), "session restored on reload");
 });
+
+test("sign result UX: approve toast dismissed on settle, result announced in view", () => {
+  // signWithWallet wraps signing and always hides the approve toast.
+  assert.match(html, /async function signWithWallet\(xdr\)[\s\S]*?finally \{\s*hideToast\(\);/);
+  assert.ok(html.includes("function hideToast()"));
+  // Success/error: fixed toast (auto-dismiss ~6s ok / 9s err) + inline
+  // record scrolled into view, so nothing hides below the fold.
+  assert.match(html, /function announceResult\(html, toastText, kind\) \{[\s\S]*?toast\(toastText, kind, kind === "err" \? 9000 : 6000\);[\s\S]*?scrollIntoView/);
+  for (const path of ["Deposited ", "Deposit failed: ", "Agent ", "Pause failed: ", "Your vault is live: ", "Create vault failed: "]) {
+    assert.ok(html.includes('announceResult(') && html.includes(path), path);
+  }
+  assert.ok(!html.includes('walletMsg("✅ Deposited'), "deposit success must announce, not sit below fold");
+  assert.match(html, /\.toast\{position:fixed/);
+});
