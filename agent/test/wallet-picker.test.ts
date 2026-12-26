@@ -100,3 +100,15 @@ test("sign result UX: approve toast dismissed on settle, result announced in vie
   assert.ok(!html.includes('walletMsg("✅ Deposited'), "deposit success must announce, not sit below fold");
   assert.match(html, /\.toast\{position:fixed/);
 });
+
+test("connected state copy: headings/intro switch, no connect prompt when connected", () => {
+  for (const id of ["walletSectionTitle", "walletIntro", "walletCardTitle", "heroNote"]) {
+    assert.ok(html.includes('id="' + id + '"'), id);
+  }
+  assert.match(html, /walletCardTitle"\)\.textContent = wallet\.viewOnly \? "View-only address" : "Wallet connected"/);
+  assert.match(html, /walletSectionTitle"\)\.textContent = wallet\.viewOnly \? "Viewing a testnet address" : "Wallet connected"/);
+  assert.ok(html.includes("Your wallet is connected on <strong>Stellar testnet</strong>"));
+  assert.ok(html.includes("Signing stays in your wallet — LossBook never sees your keys."));
+  // disconnected resets copy
+  assert.match(html, /if \(!connected\) \{[\s\S]*?walletCardTitle"\)\.textContent = "Connect wallet";/);
+});

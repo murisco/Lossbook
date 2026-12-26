@@ -18,7 +18,7 @@ You sign one capped permission. Every 30 minutes LossBook compares what you paid
 | First unattended harvest | 2026-12-23 14:45 UTC, agent alone: capped 10 XLM slice sold ([tx](https://stellar.expert/explorer/testnet/tx/5429bb96a8eed7dce73082adf590e46db5d06961e2b7fe44b2790eb38bfca7f3)), 9.9400907 XLM rebought ([tx](https://stellar.expert/explorer/testnet/tx/51b2821c54b5589bf3e10bb3c7b76a7df23410c5877d0a2752343ec933c95ade)); $40 loss booked, position kept |
 | Phone-proven wallet flow | 2026-12-26 inside Varial app browser: Connect Wallet → WalletConnect → deposit **10 test XLM SUCCESS** (tx `96fd6a306bb7…`) |
 | Tax CSV | Downloadable live: [`/api/tax.csv`](https://lossbook-production.up.railway.app/api/tax.csv) |
-| Tests | Agent/dashboard **45/45** (`npm test`) · Contract **3/3** (`cargo test`) |
+| Tests | Agent/dashboard **46/46** (`npm test`) · Contract **3/3** (`cargo test`) |
 
 ## Try it in 2 minutes (no real money)
 
@@ -94,7 +94,7 @@ npm install
 npm run demo:dry   # offline demo harvest
 npm start          # dashboard at http://localhost:4173
 npm run agent      # 30-minute scheduler
-npm test           # 45 tests
+npm test           # 46 tests
 ```
 
 Env vars (names only, see `.env.example`): `STELLAR_NETWORK`, `STELLAR_HORIZON_URL`, `STELLAR_RPC_URL`, `LOSSBOOK_VAULT_CONTRACT_ID`, `LOSSBOOK_AGENT_PUBLIC`, `LOSSBOOK_AGENT_SECRET`, `SOROSWAP_API_KEY`, `SOROSWAP_ASSET_IN/OUT`, `LOSSBOOK_LIVE_SWAP`, `LOSSBOOK_MAX_SWAP_XLM`, `LOSSBOOK_MAX_LIVE_HARVESTS_PER_DAY`, `LOSSBOOK_COUNTRY`, `REOWN_PROJECT_ID`, `LOSSBOOK_DATA_DIR`, `PORT`. Never commit values.

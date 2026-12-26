@@ -358,7 +358,7 @@
         </select>
       </div>
       <p class="country-note" id="countryNote"></p>
-      <p class="hero-note">Tap <strong>Connect Wallet</strong> on <strong>testnet</strong> to deposit test XLM into the vault — signing stays in your wallet. Demo book uses a disclosed demo XLM price (shown in the portfolio panel); live Soroswap testnet swaps are capped at 10 XLM per harvest (mode shown per run below). <span id="status" role="status" aria-live="polite"></span></p>
+      <p class="hero-note" id="heroNote">Tap <strong>Connect Wallet</strong> on <strong>testnet</strong> to deposit test XLM into the vault — signing stays in your wallet. Demo book uses a disclosed demo XLM price (shown in the portfolio panel); live Soroswap testnet swaps are capped at 10 XLM per harvest (mode shown per run below). <span id="status" role="status" aria-live="polite"></span></p>
     </div>
 
     <aside class="vault" aria-label="Vault summary">
@@ -405,14 +405,14 @@
   </section>
 
   <!-- Wallet -->
-  <section id="wallet" aria-label="Connect wallet">
+  <section id="wallet" aria-label="Wallet">
     <div class="sec-head">
-      <div><h2>Your wallet, your keys</h2>
-      <p>Connect your wallet on <strong>Stellar testnet</strong>, see your balance next to the live vault, add a purchase lot, and deposit test XLM with a signature that never leaves your wallet.</p></div>
+      <div><h2 id="walletSectionTitle">Your wallet, your keys</h2>
+      <p id="walletIntro">Connect your wallet on <strong>Stellar testnet</strong>, see your balance next to the live vault, add a purchase lot, and deposit test XLM with a signature that never leaves your wallet.</p></div>
     </div>
     <div class="wallet-grid">
       <div class="card wallet-card">
-        <h3>Connect wallet</h3>
+        <h3 id="walletCardTitle">Connect wallet</h3>
         <p class="sub2" id="walletHint">WalletConnect for wallet apps, or a browser wallet extension. Testnet only.</p>
         <div id="walletDisconnected">
           <button class="btn btn-primary" id="connectBtnPanel" type="button">Connect Wallet</button>
@@ -602,7 +602,7 @@
         <div class="kv"><span>Deposited</span><b>100 XLM</b></div>
         <div class="kv"><span>Harvest receipts on-chain</span><b>1 (receipt #0, verified)</b></div>
         <div class="kv"><span>Policy caps</span><b>Max 100 XLM / harvest · ≥10% loss · expiry set</b></div>
-        <div class="kv"><span>Tests</span><b>45/45 agent · 3/3 contract</b></div>
+        <div class="kv"><span>Tests</span><b>46/46 agent · 3/3 contract</b></div>
       </div>
       <div class="card">
         <h3>Transactions</h3>
@@ -891,6 +891,11 @@
       $("connectBtnPanel").textContent = "Connecting…";
       return;
     }
+    const heroNote = $("heroNote");
+    const heroState = wallet.address && !wallet.viewOnly ? "connected" : "disconnected";
+    if (heroNote && heroNote.dataset.state !== heroState) { heroNote.dataset.state = heroState; heroNote.innerHTML = heroState === "connected"
+      ? "Wallet connected on <strong>testnet</strong> — deposit test XLM into the vault below, signing stays in your wallet. Demo book uses a disclosed demo XLM price (shown in the portfolio panel); live Soroswap testnet swaps are capped at 10 XLM per harvest (mode shown per run below). <span id=\"status\" role=\"status\" aria-live=\"polite\"></span>"
+      : "Tap <strong>Connect Wallet</strong> on <strong>testnet</strong> to deposit test XLM into the vault — signing stays in your wallet. Demo book uses a disclosed demo XLM price (shown in the portfolio panel); live Soroswap testnet swaps are capped at 10 XLM per harvest (mode shown per run below). <span id=\"status\" role=\"status\" aria-live=\"polite\"></span>"; }
     const label = wallet.address ? shortAddr(wallet.address) : "Connect Wallet";
     $("connectBtn").textContent = label;
     $("connectBtnHero").textContent = wallet.address ? "Wallet: " + shortAddr(wallet.address) : "Connect Wallet";
@@ -923,7 +928,13 @@
     $("walletDisconnected").hidden = connected;
     $("walletConnected").hidden = !connected;
     setConnectLabels();
-    if (!connected) return;
+    if (!connected) {
+      $("walletSectionTitle").textContent = "Your wallet, your keys";
+      $("walletIntro").innerHTML = "Connect your wallet on <strong>Stellar testnet</strong>, see your balance next to the live vault, add a purchase lot, and deposit test XLM with a signature that never leaves your wallet.";
+      $("walletCardTitle").textContent = "Connect wallet";
+      $("walletHint").textContent = "WalletConnect for wallet apps, or a browser wallet extension. Testnet only.";
+      return;
+    }
     const onTestnet = wallet.viewOnly || wallet.passphrase === TESTNET_PASSPHRASE;
     $("walletAddrShort").textContent = shortAddr(wallet.address);
     $("walletAddrShort").title = wallet.address;
@@ -936,6 +947,13 @@
     $("depositBtn").textContent = wallet.viewOnly ? "Deposit needs a connected wallet" : "Deposit via connected wallet";
     $("friendbotBtn").disabled = !onTestnet;
     $("walletExplorer").href = "https://stellar.expert/explorer/testnet/account/" + wallet.address;
+    $("walletSectionTitle").textContent = wallet.viewOnly ? "Viewing a testnet address" : "Wallet connected";
+    $("walletIntro").innerHTML = wallet.viewOnly
+      ? "You are viewing this address only — no wallet is connected and nothing can be signed. Connect a wallet to deposit test XLM."
+      : onTestnet
+        ? "Your wallet is connected on <strong>Stellar testnet</strong>. Your balance sits next to the live vault below — add a purchase lot or deposit test XLM, signing stays in your wallet."
+        : "Your wallet is connected, but not on <strong>Stellar testnet</strong>. Switch it to Testnet to deposit.";
+    $("walletCardTitle").textContent = wallet.viewOnly ? "View-only address" : "Wallet connected";
     $("walletHint").textContent = wallet.viewOnly
       ? "View-only testnet address. To deposit, connect a wallet with WalletConnect or a browser wallet."
       : onTestnet
@@ -1007,9 +1025,9 @@
     if (wallet.wc) { try { await wallet.wc.client.disconnect({ topic: wallet.wc.topic, reason: { code: 6000, message: "Disconnected" } }); } catch {} wallet.wc = null; }
     wallet.provider = null;
     wallet.address = null; wallet.network = null; wallet.passphrase = null; wallet.viewOnly = false;
-    $("walletHint").textContent = "Disconnected. Tap Connect Wallet to reconnect.";
     walletMsg("");
     renderWallet();
+    $("walletHint").textContent = "Disconnected. Tap Connect Wallet to reconnect.";
   }
   ["connectBtn", "connectBtnHero", "connectBtnPanel"].forEach((id) =>
     $(id).addEventListener("click", () => wallet.address

@@ -13,7 +13,7 @@ No mainnet deploy, signing, or spend has happened. This is the gated plan.
   356,066,702 stroops ≈ 35.61 XLM** (23 KB code rent) — the big cost.
 - Base fee 100 stroops; Soroban invoke fees are small (<0.1 XLM each expected).
 
-## Code gate (done, tests 45/45, default OFF)
+## Code gate (done, tests 46/46, default OFF)
 `agent/src/network.ts`: mainnet requires `LOSSBOOK_NETWORK=mainnet` +
 `LOSSBOOK_MAINNET=1` + separate `LOSSBOOK_DATA_DIR` containing "mainnet" +
 no demo price. Caps clamp to **10 XLM/swap, 1 harvest/day** whatever env says.
