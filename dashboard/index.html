@@ -260,6 +260,15 @@
     background:#0d1d33;border:1px solid var(--line2);border-radius:14px;padding:14px 18px;font-size:14.5px;
     line-height:1.55;color:var(--text);box-shadow:0 18px 50px rgba(0,0,0,.55);text-align:center}
   .toast.err{border-color:rgba(255,120,120,.55)} .toast.ok{border-color:rgba(46,230,168,.8);background:#0b2e25;font-weight:700}
+  .back-top{position:fixed;right:calc(18px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));z-index:90;
+    width:52px;height:52px;border-radius:50%;display:grid;place-items:center;cursor:pointer;
+    background:linear-gradient(92deg,var(--teal),var(--teal2));color:#03231a;border:1px solid rgba(255,255,255,.35);
+    box-shadow:0 14px 38px rgba(0,0,0,.5);font-size:22px;font-weight:850;line-height:1;
+    opacity:0;visibility:hidden;pointer-events:none;transform:translateY(10px);
+    transition:opacity .2s ease,transform .2s ease,visibility .2s}
+  .back-top.show{opacity:1;visibility:visible;pointer-events:auto;transform:none}
+  .back-top:hover{filter:brightness(1.07)}
+  @media (prefers-reduced-motion:reduce){.back-top{transition:none;transform:none}}
   .modal-backdrop{position:fixed;inset:0;z-index:95;background:rgba(3,8,16,.72);display:grid;place-items:center;padding:18px}
   .modal{max-width:520px;width:100%;max-height:92dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;
     background:linear-gradient(160deg,#12263f,#0a182b);border:1px solid var(--line2);
@@ -617,7 +626,7 @@
         <div class="kv"><span>Deposited</span><b>100 XLM</b></div>
         <div class="kv"><span>Harvest receipts on-chain</span><b>1 (receipt #0, verified)</b></div>
         <div class="kv"><span>Policy caps</span><b>Max 100 XLM / harvest · ≥10% loss · expiry set</b></div>
-        <div class="kv"><span>Tests</span><b>48/48 agent · 3/3 contract</b></div>
+        <div class="kv"><span>Tests</span><b>49/49 agent · 3/3 contract</b></div>
       </div>
       <div class="card">
         <h3>Transactions</h3>
@@ -663,6 +672,7 @@
     <div class="row"><button class="btn btn-ghost" id="pickerClose" type="button">Close</button></div>
   </div>
 </div>
+<button class="back-top" id="backTop" type="button" aria-label="Back to top" title="Back to top" aria-hidden="true" tabindex="-1"><span aria-hidden="true">↑</span></button>
 <div class="toast" id="walletToast" role="status" aria-live="polite" hidden></div>
 <script src="/freighter-api.js"></script>
 <script>
@@ -673,6 +683,20 @@
   siteMenu.addEventListener("click", () => setMenu(false));
   document.addEventListener("click", (e) => { if (!siteMenu.hidden && !siteMenu.contains(e.target)) setMenu(false); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !siteMenu.hidden) { setMenu(false); menuBtn.focus(); } });
+  const backTop = $("backTop");
+  function updateBackTop() {
+    const show = window.scrollY > 600;
+    backTop.classList.toggle("show", show);
+    backTop.setAttribute("aria-hidden", String(!show));
+    backTop.tabIndex = show ? 0 : -1;
+  }
+  window.addEventListener("scroll", updateBackTop, { passive: true });
+  updateBackTop();
+  backTop.addEventListener("click", () => {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+    if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+  });
   const money = (n) => (n < 0 ? "-$" : "$") + Math.abs(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
   const fmtTime = (iso) => iso ? iso.slice(0, 19).replace("T", " ") : "—";

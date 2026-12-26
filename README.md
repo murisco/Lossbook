@@ -18,7 +18,7 @@ You sign one capped permission. Every 30 minutes LossBook compares what you paid
 | First unattended harvest | 2026-12-23 14:45 UTC, agent alone: capped 10 XLM slice sold ([tx](https://stellar.expert/explorer/testnet/tx/5429bb96a8eed7dce73082adf590e46db5d06961e2b7fe44b2790eb38bfca7f3)), 9.9400907 XLM rebought ([tx](https://stellar.expert/explorer/testnet/tx/51b2821c54b5589bf3e10bb3c7b76a7df23410c5877d0a2752343ec933c95ade)); $40 loss booked, position kept |
 | Phone-proven wallet flow | 2026-12-26 inside Varial app browser: Connect Wallet → WalletConnect → deposit **10 test XLM SUCCESS** (tx `96fd6a306bb7…`) |
 | Tax CSV | Downloadable live: [`/api/tax.csv`](https://lossbook-production.up.railway.app/api/tax.csv) |
-| Tests | Agent/dashboard **48/48** (`npm test`) · Contract **3/3** (`cargo test`) |
+| Tests | Agent/dashboard **49/49** (`npm test`) · Contract **3/3** (`cargo test`) |
 
 ## Try it in 2 minutes (no real money)
 

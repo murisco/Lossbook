@@ -131,3 +131,14 @@ test("refresh stays at top: session restore never scrolls or toasts", () => {
   // load-time browser-wallet probe must not overwrite connected hint copy
   assert.match(html, /if \(!wallet\.address\) \$\("walletHint"\)\.textContent = "WalletConnect for wallet apps/);
 });
+
+test("back-to-top: appears after scroll, accessible, layered under toast/modal", () => {
+  assert.ok(html.includes('id="backTop"') && html.includes('aria-label="Back to top"'));
+  assert.match(html, /window\.scrollY > 600/);
+  assert.match(html, /addEventListener\("scroll", updateBackTop, \{ passive: true \}\)/);
+  assert.match(html, /scrollTo\(\{ top: 0, behavior: reduce \? "auto" : "smooth" \}\)/);
+  assert.ok(html.includes("env(safe-area-inset-bottom)") && html.includes("env(safe-area-inset-right)"));
+  // z-index 90 sits below modal backdrop (95) and toast (200), so it never covers them
+  assert.match(html, /\.back-top\{[^}]*z-index:90/);
+  assert.match(html, /\.back-top\{[^}]*visibility:hidden;pointer-events:none/);
+});
