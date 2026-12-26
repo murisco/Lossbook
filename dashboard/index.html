@@ -8,7 +8,7 @@
 <meta property="og:title" content="LossBook on Stellar" />
 <meta property="og:description" content="Books your crypto losses for tax. You keep the coin." />
 <meta property="og:type" content="website" />
-<script>if('scrollRestoration' in history)history.scrollRestoration='manual';if(!location.hash)window.addEventListener('load',()=>window.scrollTo(0,0));</script>
+<script>if('scrollRestoration' in history)history.scrollRestoration='manual';if(!location.hash){window.scrollTo(0,0);window.addEventListener('load',()=>window.scrollTo(0,0));window.addEventListener('pageshow',()=>window.scrollTo(0,0));}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2308121f'/%3E%3Cpath d='M18 14v30h24' stroke='%232ee6a8' stroke-width='7' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3Ccircle cx='45' cy='20' r='6' fill='%23ffb454'/%3E%3C/svg%3E" />
 <style>
   :root{
@@ -617,7 +617,7 @@
         <div class="kv"><span>Deposited</span><b>100 XLM</b></div>
         <div class="kv"><span>Harvest receipts on-chain</span><b>1 (receipt #0, verified)</b></div>
         <div class="kv"><span>Policy caps</span><b>Max 100 XLM / harvest · ≥10% loss · expiry set</b></div>
-        <div class="kv"><span>Tests</span><b>47/47 agent · 3/3 contract</b></div>
+        <div class="kv"><span>Tests</span><b>48/48 agent · 3/3 contract</b></div>
       </div>
       <div class="card">
         <h3>Transactions</h3>
@@ -789,6 +789,16 @@
   // ---------- Wallet connect (testnet only) ----------
   const TESTNET_PASSPHRASE = "Test SDF Network ; September 2015";
   const wallet = { address: null, network: null, passphrase: null, installed: false, viewOnly: false, connecting: false, provider: null, wc: null };
+  // Refresh must stay at top: async session restore must never scroll.
+  // Only an explicit user tap may move the page.
+  let userInteracted = false;
+  ["pointerdown", "touchstart", "keydown", "wheel"].forEach((ev) =>
+    window.addEventListener(ev, () => { userInteracted = true; }, { passive: true, once: true }));
+  function stayAtTopAfterRestore() {
+    if (location.hash || userInteracted) return;
+    window.scrollTo(0, 0);
+    requestAnimationFrame(() => { if (!userInteracted && !location.hash) window.scrollTo(0, 0); });
+  }
   const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "");
   /* wallet-env:start -- pure helpers, unit-tested in agent/test/wallet-picker.test.ts.
      Varial/Freighter mobile in-app browser (production) injects only a beacon:
@@ -1243,10 +1253,17 @@
   $("pickerClose").addEventListener("click", closePicker);
   $("pickerModal").addEventListener("click", (e) => { if (e.target === $("pickerModal")) closePicker(); });
 
-  function setConnected(address, provider) {
+  function setConnected(address, provider, opts) {
+    const restored = Boolean(opts && opts.restored);
     wallet.address = address; wallet.network = "TESTNET";
     wallet.passphrase = TESTNET_PASSPHRASE; wallet.viewOnly = false; wallet.provider = provider;
     closePicker(); renderWallet();
+    if (restored) {
+      // Session restore on page load/refresh: no scroll, no toast, no focus.
+      // Page stays at the top unless the user already interacted / used an anchor.
+      stayAtTopAfterRestore();
+      return;
+    }
     document.getElementById("wallet").scrollIntoView({ behavior: "smooth" });
     walletMsg("✅ Connected via " + esc(provider) + " on Stellar testnet. Signing stays in your wallet.", "ok");
     toast("✅ Connected on Stellar testnet.", "ok");
@@ -1375,7 +1392,7 @@
       const address = accounts.length ? accounts[0].split(":").pop() : null;
       if (!address) return;
       wallet.wc = { client, topic: session.topic };
-      setConnected(address, "WalletConnect");
+      setConnected(address, "WalletConnect", { restored: true });
     } catch (e) { console.debug("[LossBook wallet] no session to restore", e && e.message); }
   }
   function wcPanel(html) {
@@ -1567,13 +1584,15 @@
     refreshVault();
     const env = detectWalletEnv();
     const notDetected = () => {
-      $("walletHint").textContent = "WalletConnect for wallet apps, or a browser wallet extension. Testnet only.";
+      // Never overwrite connected-state copy: session restore may have
+      // already connected a wallet while this probe was running.
+      if (!wallet.address) $("walletHint").textContent = "WalletConnect for wallet apps, or a browser wallet extension. Testnet only.";
       $("walletInstall").hidden = true;
     };
     if (env.providerMethods) { notDetected(); return; }
     if (!(await probeExtension())) { notDetected(); return; }
     try {
-      $("walletHint").textContent = "Browser wallet detected. Tap Connect Wallet to connect.";
+      if (!wallet.address) $("walletHint").textContent = "Browser wallet detected. Tap Connect Wallet to connect.";
       const allowed = await withTimeout(window.freighterApi.isAllowed(), 3000, "Wallet check");
       if (allowed && allowed.isAllowed && !wallet.address) {
         const addr = await withTimeout(window.freighterApi.getAddress(), 3000, "Wallet address");
@@ -1581,6 +1600,7 @@
         if (addr && addr.address && !addr.error) {
           wallet.address = addr.address; wallet.network = net.network; wallet.passphrase = net.networkPassphrase;
           renderWallet();
+          stayAtTopAfterRestore();
         }
       }
     } catch { if (!wallet.address) notDetected(); }

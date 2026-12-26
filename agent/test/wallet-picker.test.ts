@@ -122,3 +122,12 @@ test("nav UX: hamburger menu, no agent pill, hero clean, refresh to top", () => 
   assert.ok(html.includes("if(!location.hash)"));
   assert.match(html, /document\.addEventListener\("click"[\s\S]*?setMenu\(false\)/);
 });
+
+test("refresh stays at top: session restore never scrolls or toasts", () => {
+  assert.ok(html.includes('setConnected(address, "WalletConnect", { restored: true })'));
+  assert.match(html, /if \(restored\) \{[\s\S]*?stayAtTopAfterRestore\(\);[\s\S]*?return;/);
+  assert.ok(html.includes("function stayAtTopAfterRestore()"));
+  assert.match(html, /if \(location\.hash \|\| userInteracted\) return;/);
+  // load-time browser-wallet probe must not overwrite connected hint copy
+  assert.match(html, /if \(!wallet\.address\) \$\("walletHint"\)\.textContent = "WalletConnect for wallet apps/);
+});
