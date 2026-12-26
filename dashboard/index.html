@@ -170,6 +170,14 @@
   .run-meta{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;margin-top:12px;color:var(--muted);font-size:13.5px}
   .run-meta .proof-links{display:inline-flex;gap:12px;flex-wrap:wrap}
   .run-empty{color:var(--muted);text-align:center;padding:26px 10px}
+  .run-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:14px 0}
+  .run-summary{color:var(--muted);font-size:14px}
+  .run-filters{display:inline-flex;gap:8px;flex-wrap:wrap}
+  .run-filter,.run-more{font:inherit;font-weight:750;border-radius:999px;cursor:pointer;min-height:40px}
+  .run-filter{padding:8px 14px;color:var(--muted);background:rgba(148,197,255,.06);border:1px solid var(--line2)}
+  .run-filter[aria-pressed="true"]{color:#03231a;background:linear-gradient(92deg,var(--teal),#5eead4);border-color:transparent}
+  .run-more{display:block;margin:14px auto 4px;padding:10px 22px;color:var(--text);background:rgba(148,197,255,.08);border:1px solid var(--line2)}
+  .run-more:hover,.run-filter:hover{filter:brightness(1.12)}
   .note{color:var(--muted);font-size:13.5px;line-height:1.65;margin:16px 2px 4px}
 
   /* On-chain proof */
@@ -625,7 +633,15 @@
       <p>The agent shows its work in plain English: decision, reason, swap type and proof link for every check. The same purchase can never be harvested twice.</p></div>
     </div>
     <div class="card table-card">
-      <div class="run-list" id="runsBody" aria-live="polite"><div class="run-empty">Loading runs…</div></div>
+      <div class="run-controls">
+        <div class="run-summary" id="runsSummary" aria-live="polite">Loading checks…</div>
+        <div class="run-filters" role="group" aria-label="Filter agent log">
+          <button class="run-filter" id="runsFilterAll" type="button" aria-pressed="true">All checks</button>
+          <button class="run-filter" id="runsFilterHarvests" type="button" aria-pressed="false">Harvests only</button>
+        </div>
+      </div>
+      <div class="run-list" id="runsBody"><div class="run-empty">Loading runs…</div></div>
+      <button class="run-more" id="runsMore" type="button" hidden>Show more</button>
       <p class="note">Harvests export to a tax-ready CSV — <a href="/api/tax.csv" download>download tax-export.csv</a>. Live testnet runs link to sell and buyback proof; the swapped amount is capped at 10 XLM even for larger purchases.</p>
     </div>
   </section>
@@ -768,6 +784,43 @@
     return (labels[r.swap.mode] || "Swap") +
       (r.swap.swapAmountXlm ? " · " + r.swap.swapAmountXlm + " XLM of " + r.decision.amount + " XLM purchase" : "");
   }
+  const RUNS_PAGE = 5;
+  const RUNS_BATCH = 10;
+  let allRuns = [];
+  let runsVisible = RUNS_PAGE;
+  let runsFilter = "all";
+  function renderRuns() {
+    const harvests = allRuns.filter((r) => r.decision.action === "harvest");
+    const filtered = runsFilter === "harvests" ? harvests : allRuns;
+    const shown = filtered.slice(0, runsVisible);
+    $("runsSummary").textContent = allRuns.length
+      ? "Showing " + shown.length + " of " + filtered.length + (runsFilter === "harvests" ? " harvests" : " checks") +
+        " · " + allRuns.length + " total checks · " + harvests.length + " harvests"
+      : "No checks yet";
+    $("runsFilterAll").setAttribute("aria-pressed", String(runsFilter === "all"));
+    $("runsFilterHarvests").setAttribute("aria-pressed", String(runsFilter === "harvests"));
+    $("runsBody").innerHTML = shown.length ? shown.map((r) => {
+      const harvest = r.decision.action === "harvest";
+      const proofLinks = [
+        r.swap?.sellTxHash ? `<a href="https://stellar.expert/explorer/testnet/tx/${esc(r.swap.sellTxHash)}" target="_blank" rel="noreferrer">Sell proof ↗</a>` : "",
+        r.swap?.rebuyTxHash ? `<a href="https://stellar.expert/explorer/testnet/tx/${esc(r.swap.rebuyTxHash)}" target="_blank" rel="noreferrer">Buyback proof ↗</a>` : "",
+        r.proofExplorerUrl ? `<a href="${esc(r.proofExplorerUrl)}" target="_blank" rel="noreferrer">Proof ↗</a>` : "",
+      ].filter(Boolean).join("");
+      return `<article class="run-card ${harvest ? "harvest" : "skip"}">` +
+        `<div class="run-head"><span class="badge-decision ${harvest ? "harvest" : "skip"}">${harvest ? "● HARVEST" : "○ SKIP"}</span>` +
+        `<time class="run-time">${esc(fmtTime(r.startedAt))} UTC</time></div>` +
+        `<p class="run-reason">${esc(plainRunReason(r))}</p>` +
+        `<div class="run-meta"><span>${esc(plainSwapLabel(r))}</span>` +
+        (proofLinks ? `<span class="proof-links">${proofLinks}</span>` : `<span>${harvest ? "Simulated — no transaction" : "No transaction — nothing was sent"}</span>`) +
+        `</div></article>`;
+    }).join("") : `<div class="run-empty">${runsFilter === "harvests" ? "No harvests yet." : "No runs yet — press “Try demo run”."}</div>`;
+    const more = $("runsMore");
+    more.hidden = shown.length >= filtered.length;
+    more.textContent = "Show more (" + Math.min(RUNS_BATCH, filtered.length - shown.length) + " more)";
+  }
+  $("runsMore").addEventListener("click", () => { runsVisible += RUNS_BATCH; renderRuns(); });
+  $("runsFilterAll").addEventListener("click", () => { runsFilter = "all"; runsVisible = RUNS_PAGE; renderRuns(); });
+  $("runsFilterHarvests").addEventListener("click", () => { runsFilter = "harvests"; runsVisible = RUNS_PAGE; renderRuns(); });
   async function load() {
     const s = await (await fetch("/api/state")).json();
     const proof = s.proof ?? { runs: s.runs.length, harvests: 0, lossesBookedUsd: 0, missedRuns: 0, anchoredRuns: 0, lastRunAt: null };
@@ -809,21 +862,8 @@
         `<td class="num ${val < basis ? "neg" : "pos"}">${money(val)}</td><td>${esc(String(l.acquiredAt).slice(0, 10))}</td></tr>`;
     }).join("") : `<tr><td colspan="7" class="empty">No open lots.</td></tr>`;
 
-    $("runsBody").innerHTML = s.runs.length ? [...s.runs].reverse().map((r) => {
-      const harvest = r.decision.action === "harvest";
-      const proofLinks = [
-        r.swap?.sellTxHash ? `<a href="https://stellar.expert/explorer/testnet/tx/${esc(r.swap.sellTxHash)}" target="_blank" rel="noreferrer">Sell proof ↗</a>` : "",
-        r.swap?.rebuyTxHash ? `<a href="https://stellar.expert/explorer/testnet/tx/${esc(r.swap.rebuyTxHash)}" target="_blank" rel="noreferrer">Buyback proof ↗</a>` : "",
-        r.proofExplorerUrl ? `<a href="${esc(r.proofExplorerUrl)}" target="_blank" rel="noreferrer">Proof ↗</a>` : "",
-      ].filter(Boolean).join("");
-      return `<article class="run-card ${harvest ? "harvest" : "skip"}">` +
-        `<div class="run-head"><span class="badge-decision ${harvest ? "harvest" : "skip"}">${harvest ? "● HARVEST" : "○ SKIP"}</span>` +
-        `<time class="run-time">${esc(fmtTime(r.startedAt))} UTC</time></div>` +
-        `<p class="run-reason">${esc(plainRunReason(r))}</p>` +
-        `<div class="run-meta"><span>${esc(plainSwapLabel(r))}</span>` +
-        (proofLinks ? `<span class="proof-links">${proofLinks}</span>` : `<span>${harvest ? "Simulated — no transaction" : "No transaction — nothing was sent"}</span>`) +
-        `</div></article>`;
-    }).join("") : `<div class="run-empty">No runs yet — press “Try demo run”.</div>`;
+    allRuns = [...s.runs].reverse();
+    renderRuns();
 
     // Checks chart (one bar per run)
     const bars = (s.chart && s.chart.bars) || [];

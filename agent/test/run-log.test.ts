@@ -19,6 +19,12 @@ test("run log: mobile cards, no clipped wide table, plain reasons", () => {
   // Stored old reasons are translated before display.
   assert.match(html, /No purchase is down/);
   assert.ok(!html.includes("LOSSBOOK_DEMO_PRICE_USD"));
+  // Homepage stays clean as the log grows: latest 5, batches, harvest filter.
+  assert.match(html, /const RUNS_PAGE = 5/);
+  assert.match(html, /runsVisible \+= RUNS_BATCH/);
+  assert.match(html, /Harvests only/);
+  assert.match(html, /total checks/);
+  assert.match(html, /id="runsMore"/);
 });
 
 test("plain reasons: stored jargon and new decisions read clearly", () => {
