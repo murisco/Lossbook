@@ -23,14 +23,14 @@ test("1000 XLM lot swaps only capped 10 XLM slice", () => {
   const p = planLiveSwap({ ...base, settings: on });
   assert.equal(p.action, "live");
   assert.equal(p.swapAmountXlm, 10);
-  assert.match(p.reason, /10 XLM of 1000 XLM/);
+  assert.match(p.reason, /10 XLM of the 1000 XLM purchase/);
 });
 
 test("enabled but missing key/secret = fail-closed skip, not simulated booking", () => {
   for (const over of [{ hasApiKey: false }, { hasAgentSecret: false }, { hasAssetOut: false }]) {
     const p = planLiveSwap({ ...base, ...over, settings: on });
     assert.equal(p.action, "skip");
-    assert.match(p.reason, /fail-closed, loss NOT booked/);
+    assert.match(p.reason, /safety stop kept the loss unbooked/);
   }
 });
 

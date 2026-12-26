@@ -56,7 +56,7 @@ export async function runOnce(mode: "demo" | "live-testnet" | "live-mainnet"): P
     decision = {
       ...decision,
       action: "skip",
-      reason: `Idempotency guard: lots ${decision.lotsConsumed.map((c) => c.lotId).join(", ")} were already harvested (key ${key}); refusing to double-harvest.`,
+      reason: "This purchase was already harvested, so it was not booked twice.",
       newLot: null,
     };
   } else if (decision.action === "harvest") {
@@ -101,7 +101,7 @@ export async function runOnce(mode: "demo" | "live-testnet" | "live-mainnet"): P
         mode: "simulated",
         sellTxHash: null,
         rebuyTxHash: null,
-        note: "Simulated swap (disclosed): LOSSBOOK_LIVE_SWAP=1 + SOROSWAP_API_KEY enables capped live testnet swaps (max LOSSBOOK_MAX_SWAP_XLM per harvest).",
+        note: "Simulated swap (disclosed). Live testnet swaps are capped when enabled.",
       };
     }
   }
@@ -144,7 +144,7 @@ export async function runOnce(mode: "demo" | "live-testnet" | "live-mainnet"): P
       country: decision.country ?? "OTHER",
       status: "scheduled",
       rebuyTxHash: null,
-      note: "31-day mode: sold to USDC, buyback scheduled. Position sits in USDC until due date.",
+      note: "31-day mode: sold to USDC and buyback scheduled. Funds stay in USDC until the due date.",
     });
   }
   state.lots = applyHarvest(state.lots, decision);

@@ -2,6 +2,47 @@ import { countryMode, scheduledRebuyAt, type CountryCode } from "./countries.ts"
 import { evaluateHarvest } from "./fifo.ts";
 import type { Lot, Policy, PriceQuote, RunRecord } from "./types.ts";
 
+
+/** Plain label for a stored price source; never leak env names or API paths. */
+export function plainPriceSource(source: unknown): string {
+  const s = String(source ?? "");
+  if (/demo/i.test(s)) return "demo price";
+  if (/coingecko/i.test(s)) return "CoinGecko";
+  if (/soroswap/i.test(s)) return "Soroswap";
+  if (/test/i.test(s)) return "test price";
+  return s.replace(/\b[A-Z][A-Z0-9]+(?:_[A-Z0-9]+)+\b/g, "recorded setting").trim() || "recorded price";
+}
+
+function pctFromBps(bps: number): string {
+  const pct = bps / 100;
+  return `${Number.isInteger(pct) ? pct.toFixed(0) : pct.toFixed(1)}%`;
+}
+
+/** Translate stored/internal run reasons into plain English for the UI. */
+export function plainReason(reason: unknown): string {
+  const text = String(reason ?? "").trim();
+  const skip = text.match(/No FIFO lot is down at least (\d+) bps vs cost at \$([0-9.]+)(?: \(([^)]*)\))?\.?/i);
+  if (skip) {
+    const label = /demo/i.test(skip[3] ?? "") ? " demo price" : "";
+    return `No purchase is down ${pctFromBps(Number(skip[1]))} or more at $${skip[2]}${label}, so nothing to book.`;
+  }
+  const harvest = text.match(/FIFO lots down (\d+) bps \(threshold (\d+) bps\); estimated benefit \$([0-9.]+) beats estimated cost \$([0-9.]+) at \$([0-9.]+) via ([^.]+)\.\s*(.*)/i);
+  if (harvest) {
+    const delayed = /31-day|schedule buyback/i.test(harvest[7]);
+    return `Purchase was down ${pctFromBps(Number(harvest[1]))} at $${harvest[5]} ${plainPriceSource(harvest[6])} ` +
+      `(past the ${pctFromBps(Number(harvest[2]))} needed). Estimated saving $${harvest[3]} beat estimated cost $${harvest[4]}. ` +
+      (delayed ? "Sold, with buyback scheduled after 31 days." : "Sold and bought straight back, so the coin stayed in place.");
+  }
+  return text
+    .replace(/(\d+) bps/g, (_, n) => pctFromBps(Number(n)))
+    .replace(/demo price \(disclosed, [^)]*\)/gi, "demo price")
+    .replace(/\b[A-Z][A-Z0-9]+(?:_[A-Z0-9]+)+(?:=[^\s)]+)?/g, "recorded setting")
+    .replace(/FIFO lots?/gi, "purchase")
+    .replace(/fail-closed/gi, "safety stop")
+    .replace(/kill switch/gi, "pause switch")
+    .replace(/Idempotency guard:[^.]*refusing to double-harvest\.?/i, "This purchase was already harvested, so it was not booked twice.");
+}
+
 /** Sample wallets for the no-wallet simulator. Public demo lots, clearly simulated. */
 export const SAMPLE_WALLETS: { id: string; label: string; lots: Lot[] }[] = [
   {
@@ -71,9 +112,9 @@ export function chartData(runs: RunRecord[], missedRuns = 0) {
       decision: r.decision.action,
       lossBookedUsd: r.decision.action === "harvest" ? r.decision.realisedLossUsd : 0,
       priceUsd: r.price.priceUsd,
-      priceSource: r.price.source,
+      priceSource: plainPriceSource(r.price.source),
       swapMode: r.swap?.mode ?? null,
-      reason: r.decision.reason,
+      reason: plainReason(r.decision.reason),
     })),
   };
 }
@@ -94,7 +135,7 @@ export function explainRun(
     {
       label: `Loss threshold ≥ ${(policy.thresholdBps / 100).toFixed(0)}% below cost`,
       pass: d.lossBps >= policy.thresholdBps,
-      detail: d.amount > 0 ? `Lots were ${(d.lossBps / 100).toFixed(1)}% below cost.` : "No FIFO lot was far enough below cost.",
+      detail: d.amount > 0 ? `Purchase was ${(d.lossBps / 100).toFixed(1)}% below cost.` : "No purchase was far enough below cost.",
     },
     {
       label: "Estimated benefit beats swap cost",
@@ -116,7 +157,7 @@ export function explainRun(
     {
       label: "Price source recorded",
       pass: Boolean(run.price.source),
-      detail: `$${run.price.priceUsd} via ${run.price.source}.`,
+      detail: `$${run.price.priceUsd} (${plainPriceSource(run.price.source)}).`,
     },
     {
       label: "Country rebuy mode",
@@ -135,8 +176,8 @@ export function explainRun(
     ? `Harvested: booked $${d.realisedLossUsd.toFixed(2)} loss on ${d.amount.toLocaleString()} XLM, coin ${mode.mode === "instant" ? "kept" : "to be rebought after 31 days"}.`
     : "Checked, nothing to do this time.";
   const why = d.action === "harvest"
-    ? `The agent compared FIFO cost $${(d.amount ? d.costBasisUsd / d.amount : 0).toFixed(4)}/XLM with $${run.price.priceUsd} (${run.price.source}). The lots were ${(d.lossBps / 100).toFixed(1)}% down, past the ${(policy.thresholdBps / 100).toFixed(0)}% threshold, and the estimated benefit $${d.estBenefitUsd.toFixed(2)} beat estimated costs $${d.estCostUsd.toFixed(2)}, so it sold${mode.mode === "instant" ? " and bought back" : " into USDC and scheduled the rebuy"} and booked the loss.`
-    : `The agent checked FIFO lots against $${run.price.priceUsd} (${run.price.source}) and skipped: ${d.reason}`;
+    ? `The agent compared the purchase cost $${(d.amount ? d.costBasisUsd / d.amount : 0).toFixed(4)}/XLM with $${run.price.priceUsd} (${plainPriceSource(run.price.source)}). It was ${(d.lossBps / 100).toFixed(1)}% down, past the ${(policy.thresholdBps / 100).toFixed(0)}% needed, and the estimated saving $${d.estBenefitUsd.toFixed(2)} beat estimated costs $${d.estCostUsd.toFixed(2)}, so it sold${mode.mode === "instant" ? " and bought back" : " into USDC and scheduled the buyback"} and booked the loss.`
+    : `The agent checked purchases against $${run.price.priceUsd} (${plainPriceSource(run.price.source)}). ${plainReason(d.reason)}`;
   return { headline, why, checks, label };
 }
 

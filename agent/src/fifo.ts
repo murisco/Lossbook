@@ -1,6 +1,18 @@
 import type { HarvestDecision, Lot, Policy, PriceQuote } from "./types.ts";
 import { countryMode, scheduledRebuyAt } from "./countries.ts";
 
+function formatPercent(bps: number): string {
+  const pct = bps / 100;
+  return `${Number.isInteger(pct) ? pct.toFixed(0) : pct.toFixed(1)}%`;
+}
+
+function priceLabel(source: string): string {
+  if (/demo/i.test(source)) return "demo price";
+  if (/coingecko/i.test(source)) return "(CoinGecko price)";
+  if (/soroswap/i.test(source)) return "(Soroswap price)";
+  return "(recorded price)";
+}
+
 /**
  * FIFO decision engine (global country modes, see countries.ts).
  * Lots are consumed first-in, first-out.
@@ -32,12 +44,12 @@ export function evaluateHarvest(
     scheduledRebuyAt: null,
   };
 
-  if (policy.paused) return { ...base, reason: "Policy paused by owner (kill switch)." };
+  if (policy.paused) return { ...base, reason: "Paused by the owner, so the agent did nothing." };
   if (now.getTime() > new Date(policy.expiry).getTime())
-    return { ...base, reason: "Policy expired; agent permission no longer valid." };
+    return { ...base, reason: "Permission has expired, so the agent did nothing." };
   if (quote.asset !== policy.asset)
-    return { ...base, reason: `Price quote asset ${quote.asset} does not match policy asset ${policy.asset}.` };
-  if (!(quote.priceUsd > 0)) return { ...base, reason: "No valid price; refusing to act." };
+    return { ...base, reason: `Price was for ${quote.asset}, not ${policy.asset}, so nothing was booked.` };
+  if (!(quote.priceUsd > 0)) return { ...base, reason: "No reliable price was available, so nothing was booked." };
 
   const sorted = [...lots]
     .filter((l) => l.asset === policy.asset && l.amount > 0)
@@ -65,7 +77,7 @@ export function evaluateHarvest(
   if (amount <= 0) {
     return {
       ...base,
-      reason: `No FIFO lot is down at least ${policy.thresholdBps} bps vs cost at $${quote.priceUsd} (${quote.source}).`,
+      reason: `No purchase is down ${formatPercent(policy.thresholdBps)} or more at $${quote.priceUsd} ${priceLabel(quote.source)}, so nothing to book.`,
     };
   }
 
@@ -86,7 +98,7 @@ export function evaluateHarvest(
       estBenefitUsd,
       estCostUsd,
       lotsConsumed: consumed,
-      reason: `Loss exists but estimated benefit $${estBenefitUsd.toFixed(2)} does not beat estimated swap cost $${estCostUsd.toFixed(2)}.`,
+      reason: `A loss is available, but the estimated saving $${estBenefitUsd.toFixed(2)} does not beat the estimated swap cost $${estCostUsd.toFixed(2)}, so nothing was booked.`,
     };
   }
 
@@ -95,12 +107,13 @@ export function evaluateHarvest(
   return {
     action: "harvest",
     reason:
-      `FIFO lots down ${lossBps} bps (threshold ${policy.thresholdBps} bps); ` +
-      `estimated benefit $${estBenefitUsd.toFixed(2)} beats estimated cost $${estCostUsd.toFixed(2)} ` +
-      `at $${quote.priceUsd} via ${quote.source}. ` +
+      `Booked $${realisedLossUsd.toFixed(2)} loss on ${amount.toLocaleString()} ${policy.asset}. ` +
+      `The purchase was down ${formatPercent(lossBps)} at $${quote.priceUsd} ${priceLabel(quote.source)} ` +
+      `(past the ${formatPercent(policy.thresholdBps)} needed), and the estimated saving ` +
+      `$${estBenefitUsd.toFixed(2)} beat the estimated cost $${estCostUsd.toFixed(2)}. ` +
       (mode.mode === "instant"
-        ? `Swap to USDC and straight back (${mode.label} instant mode); position kept, loss booked.`
-        : `Sell to USDC now and schedule buyback for ${dueAt?.slice(0, 10)} (${mode.label} 31-day mode); loss booked.`),
+        ? `Sold and bought straight back under ${mode.label} rules, so the coin stayed in place.`
+        : `Sold under ${mode.label} rules, with 31-day buyback scheduled for ${dueAt?.slice(0, 10)}.`),
     asset: policy.asset,
     amount,
     costBasisUsd,

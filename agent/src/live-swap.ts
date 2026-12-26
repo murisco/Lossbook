@@ -48,16 +48,11 @@ export function planLiveSwap(args: {
 }): LiveSwapPlan {
   const s = args.settings;
   if (!s.enabled) {
-    return { action: "simulated", swapAmountXlm: 0, reason: "Kill switch off (LOSSBOOK_LIVE_SWAP!=1): disclosed simulated swap." };
+    return { action: "simulated", swapAmountXlm: 0, reason: "Live swaps are off, so this was a disclosed simulation." };
   }
-  const missing = [
-    !args.hasApiKey && "SOROSWAP_API_KEY",
-    !args.hasAgentSecret && "LOSSBOOK_AGENT_SECRET",
-    !args.hasAssetOut && "SOROSWAP_ASSET_OUT",
-    !args.hasAgentPublic && "LOSSBOOK_AGENT_PUBLIC",
-  ].filter(Boolean);
-  if (missing.length) {
-    return { action: "skip", swapAmountXlm: 0, reason: `Live swap enabled but ${missing.join(", ")} missing — fail-closed, loss NOT booked.` };
+  const missing = [!args.hasApiKey, !args.hasAgentSecret, !args.hasAssetOut, !args.hasAgentPublic].some(Boolean);
+  if (missing) {
+    return { action: "skip", swapAmountXlm: 0, reason: "Live swap setup is incomplete, so the safety stop kept the loss unbooked." };
   }
   const now = args.now ?? new Date();
   const today = now.toISOString().slice(0, 10);
@@ -65,20 +60,20 @@ export function planLiveSwap(args: {
     (r) => r.startedAt.slice(0, 10) === today && r.decision.action === "harvest" && (r.swap?.mode === "live-testnet" || r.swap?.mode === "live-mainnet"),
   ).length;
   if (liveToday >= s.dailyCap) {
-    return { action: "skip", swapAmountXlm: 0, reason: `Daily live-harvest cap reached (${liveToday}/${s.dailyCap} UTC) — loss NOT booked.` };
+    return { action: "skip", swapAmountXlm: 0, reason: `Daily live-harvest limit reached (${liveToday}/${s.dailyCap}), so nothing was booked.` };
   }
   if (args.agentBalanceXlm == null) {
-    return { action: "skip", swapAmountXlm: 0, reason: "Agent balance check failed — fail-closed, loss NOT booked." };
+    return { action: "skip", swapAmountXlm: 0, reason: "Agent balance could not be checked, so the safety stop kept the loss unbooked." };
   }
   const spendable = args.agentBalanceXlm - s.minReserveXlm;
   const swapAmountXlm = Math.min(args.lotAmountXlm, s.maxSwapXlm, spendable);
   if (swapAmountXlm < 0.1) {
-    return { action: "skip", swapAmountXlm: 0, reason: `Agent balance ${args.agentBalanceXlm} XLM leaves <0.1 XLM above ${s.minReserveXlm} XLM reserve — loss NOT booked.` };
+    return { action: "skip", swapAmountXlm: 0, reason: `Agent balance ${args.agentBalanceXlm} XLM leaves too little above the ${s.minReserveXlm} XLM reserve, so nothing was booked.` };
   }
   return {
     action: "live",
     swapAmountXlm,
-    reason: `Live swap capped at ${swapAmountXlm} XLM of ${args.lotAmountXlm} XLM lot (max ${s.maxSwapXlm}/swap, ${liveToday + 1}/${s.dailyCap} today).`,
+    reason: `Live swap capped at ${swapAmountXlm} XLM of the ${args.lotAmountXlm} XLM purchase (maximum ${s.maxSwapXlm} XLM per swap, ${liveToday + 1}/${s.dailyCap} today).`,
   };
 }
 

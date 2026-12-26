@@ -159,8 +159,17 @@
   .badge-decision.harvest{color:#03231a;background:linear-gradient(92deg,var(--teal),#5eead4)}
   .badge-decision.skip{color:var(--muted);border:1px solid var(--line2);background:rgba(148,197,255,.05)}
   .run-time{white-space:nowrap;color:var(--muted);font-size:13.5px}
-  .reason{color:#d7e4f5;min-width:280px}
-  .mode{font-family:var(--mono);font-size:12.5px;color:var(--muted);white-space:nowrap}
+  .reason{color:#d7e4f5}
+  .mode{color:var(--muted)}
+  .run-list{display:grid;gap:12px;min-width:0}
+  .run-card{min-width:0;overflow-wrap:anywhere;background:rgba(5,11,20,.38);border:1px solid var(--line);
+    border-radius:16px;padding:16px}
+  .run-card.harvest{border-color:rgba(46,230,168,.45);background:rgba(46,230,168,.055)}
+  .run-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+  .run-reason{color:#d7e4f5;font-size:15px;line-height:1.62;margin:0}
+  .run-meta{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;margin-top:12px;color:var(--muted);font-size:13.5px}
+  .run-meta .proof-links{display:inline-flex;gap:12px;flex-wrap:wrap}
+  .run-empty{color:var(--muted);text-align:center;padding:26px 10px}
   .note{color:var(--muted);font-size:13.5px;line-height:1.65;margin:16px 2px 4px}
 
   /* On-chain proof */
@@ -206,6 +215,9 @@
     .flow .arrow{transform:rotate(90deg);justify-self:center}
     .card{padding:20px}
     .table-card{padding:6px 16px 14px}
+    .run-card{padding:15px}
+    .run-head{align-items:flex-start}
+    .run-time{white-space:normal}
     .nav{gap:10px}.wallet-btn{max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .brand small{display:none}
     section{padding-top:30px}
@@ -610,16 +622,11 @@
   <section id="runs" aria-label="Agent run log">
     <div class="sec-head">
       <div><h2>Agent run log</h2>
-      <p>The agent shows its work: decision, reason, swap mode and proof link for every run. The same lots can never be harvested twice.</p></div>
+      <p>The agent shows its work in plain English: decision, reason, swap type and proof link for every check. The same purchase can never be harvested twice.</p></div>
     </div>
     <div class="card table-card">
-      <div class="scroll">
-        <table>
-          <thead><tr><th>Run (UTC)</th><th>Decision</th><th>Reason</th><th>Swap</th><th>Proof</th></tr></thead>
-          <tbody id="runsBody"><tr><td colspan="5" class="empty">Loading runs…</td></tr></tbody>
-        </table>
-      </div>
-      <p class="note">Harvests export to a tax-ready CSV — <a href="/api/tax.csv" download>download tax-export.csv</a> (also <code>data/tax-export.csv</code> in the repo). Swap mode is shown honestly per run — <span class="mono">live-testnet</span> runs link sell + rebuy hashes; the swapped slice is capped at 10 XLM even for larger lots.</p>
+      <div class="run-list" id="runsBody" aria-live="polite"><div class="run-empty">Loading runs…</div></div>
+      <p class="note">Harvests export to a tax-ready CSV — <a href="/api/tax.csv" download>download tax-export.csv</a>. Live testnet runs link to sell and buyback proof; the swapped amount is capped at 10 XLM even for larger purchases.</p>
     </div>
   </section>
 
@@ -637,7 +644,7 @@
         <div class="kv"><span>Deposited</span><b>100 XLM</b></div>
         <div class="kv"><span>Harvest receipts on-chain</span><b>1 (receipt #0, verified)</b></div>
         <div class="kv"><span>Policy caps</span><b>Max 100 XLM / harvest · ≥10% loss · expiry set</b></div>
-        <div class="kv"><span>Tests</span><b>50/50 agent · 3/3 contract</b></div>
+        <div class="kv"><span>Tests</span><b>52/52 agent · 3/3 contract</b></div>
       </div>
       <div class="card">
         <h3>Transactions</h3>
@@ -714,6 +721,53 @@
     if (hrs < 24) return hrs + "h " + (mins % 60) + "m ago";
     return Math.floor(hrs / 24) + "d ago";
   }
+  function plainPriceSource(source) {
+    const text = String(source ?? "");
+    if (/demo/i.test(text)) return "demo price";
+    if (/coingecko/i.test(text)) return "CoinGecko";
+    if (/soroswap/i.test(text)) return "Soroswap";
+    if (/test/i.test(text)) return "test price";
+    return text.replace(/\b[A-Z][A-Z0-9]+(?:_[A-Z0-9]+)+\b/g, "recorded setting").trim() || "recorded price";
+  }
+  function pctFromBps(bps) {
+    const pct = Number(bps) / 100;
+    return (Number.isInteger(pct) ? pct.toFixed(0) : pct.toFixed(1)) + "%";
+  }
+  function plainReasonText(reason) {
+    const text = String(reason ?? "").trim();
+    const skip = text.match(/No FIFO lot is down at least (\d+) bps vs cost at \$([0-9.]+)(?: \(([^)]*)\))?\.?/i);
+    if (skip) return "No purchase is down " + pctFromBps(skip[1]) + " or more at $" + skip[2] +
+      (/demo/i.test(skip[3] || "") ? " demo price" : "") + ", so nothing to book.";
+    const harvest = text.match(/FIFO lots down (\d+) bps \(threshold (\d+) bps\); estimated benefit \$([0-9.]+) beats estimated cost \$([0-9.]+) at \$([0-9.]+) via ([^.]+)\.\s*(.*)/i);
+    if (harvest) return "Purchase was down " + pctFromBps(harvest[1]) + " at $" + harvest[5] + " " + plainPriceSource(harvest[6]) +
+      " (past the " + pctFromBps(harvest[2]) + " needed). Estimated saving $" + harvest[3] +
+      " beat estimated cost $" + harvest[4] + ". " +
+      (/31-day|schedule buyback/i.test(harvest[7]) ? "Sold, with buyback scheduled after 31 days." : "Sold and bought straight back, so the coin stayed in place.");
+    return text
+      .replace(/(\d+) bps/g, (_, n) => pctFromBps(n))
+      .replace(/demo price \(disclosed, [^)]*\)/gi, "demo price")
+      .replace(/\b[A-Z][A-Z0-9]+(?:_[A-Z0-9]+)+(?:=[^\s)]+)?/g, "recorded setting")
+      .replace(/FIFO lots?/gi, "purchase")
+      .replace(/fail-closed/gi, "safety stop")
+      .replace(/kill switch/gi, "pause switch");
+  }
+  function plainRunReason(r) {
+    const d = r.decision || {};
+    if (d.action === "harvest" && d.amount > 0) {
+      const delayed = d.rebuyMode === "delayed-31d";
+      return "Booked " + money(d.realisedLossUsd || 0) + " loss on " + Number(d.amount).toLocaleString() + " XLM. " +
+        "Purchase was down " + pctFromBps(d.lossBps || 0) + " at $" + r.price.priceUsd + " " + plainPriceSource(r.price.source) +
+        "; estimated saving " + money(d.estBenefitUsd || 0) + " beat estimated cost " + money(d.estCostUsd || 0) + ". " +
+        (delayed ? "Sold, with buyback scheduled after 31 days." : "Sold and bought straight back, so the coin stayed in place.");
+    }
+    return plainReasonText(d.reason);
+  }
+  function plainSwapLabel(r) {
+    if (!r.swap) return "No swap sent";
+    const labels = { "live-testnet": "Live testnet swap", "live-mainnet": "Live mainnet swap", simulated: "Simulated swap", "dry-run": "Practice quote — nothing sent" };
+    return (labels[r.swap.mode] || "Swap") +
+      (r.swap.swapAmountXlm ? " · " + r.swap.swapAmountXlm + " XLM of " + r.decision.amount + " XLM purchase" : "");
+  }
   async function load() {
     const s = await (await fetch("/api/state")).json();
     const proof = s.proof ?? { runs: s.runs.length, harvests: 0, lossesBookedUsd: 0, missedRuns: 0, anchoredRuns: 0, lastRunAt: null };
@@ -735,7 +789,7 @@
 
     window.__demoPrice = s.price.priceUsd;
     $("price").textContent = money(s.price.priceUsd);
-    $("priceSource").textContent = "Source: " + s.price.source;
+    $("priceSource").textContent = "Source: " + plainPriceSource(s.price.source);
     $("cost").textContent = money(s.unrealised.costUsd);
     $("value").textContent = money(s.unrealised.valueUsd);
     const pnl = $("pnl");
@@ -757,16 +811,19 @@
 
     $("runsBody").innerHTML = s.runs.length ? [...s.runs].reverse().map((r) => {
       const harvest = r.decision.action === "harvest";
-      return `<tr><td class="run-time">${esc(fmtTime(r.startedAt))}</td>` +
-        `<td><span class="badge-decision ${harvest ? "harvest" : "skip"}">${harvest ? "● HARVEST" : "○ SKIP"}</span></td>` +
-        `<td class="reason">${esc(r.decision.reason)}</td>` +
-        `<td class="mode">${esc(r.swap ? r.swap.mode + (r.swap.swapAmountXlm ? ` · ${r.swap.swapAmountXlm} XLM of ${r.decision.amount} XLM lot` : "") : "—")}</td>` +
-        `<td>${[
-          r.swap?.sellTxHash ? `<a href="https://stellar.expert/explorer/testnet/tx/${esc(r.swap.sellTxHash)}" target="_blank" rel="noreferrer">sell ↗</a>` : "",
-          r.swap?.rebuyTxHash ? `<a href="https://stellar.expert/explorer/testnet/tx/${esc(r.swap.rebuyTxHash)}" target="_blank" rel="noreferrer">rebuy ↗</a>` : "",
-          r.proofExplorerUrl ? `<a href="${esc(r.proofExplorerUrl)}" target="_blank" rel="noreferrer">proof ↗</a>` : "",
-        ].filter(Boolean).join(" · ") || '<span class="mode">in log</span>'}</td></tr>`;
-    }).join("") : `<tr><td colspan="5" class="empty">No runs yet — press “Try demo run”.</td></tr>`;
+      const proofLinks = [
+        r.swap?.sellTxHash ? `<a href="https://stellar.expert/explorer/testnet/tx/${esc(r.swap.sellTxHash)}" target="_blank" rel="noreferrer">Sell proof ↗</a>` : "",
+        r.swap?.rebuyTxHash ? `<a href="https://stellar.expert/explorer/testnet/tx/${esc(r.swap.rebuyTxHash)}" target="_blank" rel="noreferrer">Buyback proof ↗</a>` : "",
+        r.proofExplorerUrl ? `<a href="${esc(r.proofExplorerUrl)}" target="_blank" rel="noreferrer">Proof ↗</a>` : "",
+      ].filter(Boolean).join("");
+      return `<article class="run-card ${harvest ? "harvest" : "skip"}">` +
+        `<div class="run-head"><span class="badge-decision ${harvest ? "harvest" : "skip"}">${harvest ? "● HARVEST" : "○ SKIP"}</span>` +
+        `<time class="run-time">${esc(fmtTime(r.startedAt))} UTC</time></div>` +
+        `<p class="run-reason">${esc(plainRunReason(r))}</p>` +
+        `<div class="run-meta"><span>${esc(plainSwapLabel(r))}</span>` +
+        (proofLinks ? `<span class="proof-links">${proofLinks}</span>` : `<span>${harvest ? "Simulated — no transaction" : "No transaction — nothing was sent"}</span>`) +
+        `</div></article>`;
+    }).join("") : `<div class="run-empty">No runs yet — press “Try demo run”.</div>`;
 
     // Checks chart (one bar per run)
     const bars = (s.chart && s.chart.bars) || [];
@@ -777,13 +834,13 @@
     document.querySelectorAll("[data-bar]").forEach((el) => el.addEventListener("click", () => {
       const b = bars[Number(el.dataset.bar)];
       $("chartDetail").innerHTML = "<strong>" + esc(fmtTime(b.startedAt)) + " UTC — " + esc(b.decision.toUpperCase()) + "</strong> · price $" +
-        esc(b.priceUsd) + " via " + esc(b.priceSource) + (b.lossBookedUsd ? " · loss booked " + money(b.lossBookedUsd) : "") +
-        (b.swapMode ? " · swap " + esc(b.swapMode) : "") + "<br>" + esc(b.reason);
+        esc(b.priceUsd) + " (" + esc(plainPriceSource(b.priceSource)) + ")" + (b.lossBookedUsd ? " · loss booked " + money(b.lossBookedUsd) : "") +
+        (b.swapMode ? " · " + esc(plainSwapLabel({ swap: { mode: b.swapMode }, decision: {} })) : "") + "<br>" + esc(plainReasonText(b.reason));
     }));
     // Explanation + budget
     if (s.explanation) {
       $("explainHeadline").textContent = s.explanation.headline;
-      $("explainWhy").textContent = s.explanation.why;
+      $("explainWhy").textContent = plainReasonText(s.explanation.why);
       $("explainLabel").textContent = s.explanation.label;
       $("explainChecks").innerHTML = s.explanation.checks.map((c) =>
         `<li><span class="mark ${c.pass ? "pass" : "fail"}">${c.pass ? "✓" : "✕"}</span><span><strong>${esc(c.label)}</strong><small>${esc(c.detail)}</small></span></li>`).join("");
@@ -805,7 +862,7 @@
     $("status").textContent = "Agent checking price, FIFO lots and policy caps…";
     try {
       const r = await (await fetch("/api/demo/run", { method: "POST" })).json();
-      $("status").textContent = "Decision: " + r.decision.action.toUpperCase() + " — " + r.decision.reason;
+      $("status").textContent = "Decision: " + r.decision.action.toUpperCase() + " — " + plainReasonText(r.decision.reason);
       await load();
       document.getElementById("runs").scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (err) {

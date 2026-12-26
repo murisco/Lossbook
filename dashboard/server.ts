@@ -55,7 +55,7 @@ const server = createServer(async (req, res) => {
       const price = last?.price ?? {
         asset: state.policy.asset,
         priceUsd: 0.3,
-        source: "demo seed (run npm run demo)",
+        source: "demo price (disclosed)",
         fetchedAt: new Date().toISOString(),
       };
       const harvests = state.runs.filter((r) => r.decision.action === "harvest");

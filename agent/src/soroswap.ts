@@ -248,7 +248,7 @@ export async function executeHarvestSwap(
       sellTxHash: null,
       rebuyTxHash: null,
       proceedsUnits,
-      note: "Dry-run: both legs quoted, nothing signed or sent. Set LOSSBOOK_LIVE_SWAP=1 (testnet) to execute.",
+      note: "Practice quote only: nothing was signed or sent.",
     };
   }
 

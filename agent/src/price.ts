@@ -39,7 +39,7 @@ const demoSource: PriceSource = async (asset) => {
   return {
     asset,
     priceUsd: Number(demoPrice),
-    source: "demo price (disclosed, LOSSBOOK_DEMO_PRICE_USD)",
+    source: "demo price (disclosed)",
     fetchedAt: new Date().toISOString(),
   };
 };
@@ -57,7 +57,7 @@ const coinGeckoSource: PriceSource = async (asset) => {
   const body = (await res.json()) as Record<string, { usd?: number }>;
   const priceUsd = body[id]?.usd;
   if (!priceUsd) throw new Error(`CoinGecko returned no USD price for ${asset}`);
-  return { asset, priceUsd, source: "CoinGecko public API /simple/price", fetchedAt: new Date().toISOString() };
+  return { asset, priceUsd, source: "CoinGecko", fetchedAt: new Date().toISOString() };
 };
 
 const soroswapPriceSource: PriceSource = async (asset) => {
@@ -73,7 +73,7 @@ const soroswapPriceSource: PriceSource = async (asset) => {
   const body = (await res.json()) as { price?: number };
   if (!body.price) throw new Error("Soroswap returned no price");
   // GET /price returns a plain number in the reference currency (not stroops).
-  return { asset, priceUsd: body.price, source: `Soroswap API GET /price?network=${networkConfig().network}`, fetchedAt: new Date().toISOString() };
+  return { asset, priceUsd: body.price, source: "Soroswap", fetchedAt: new Date().toISOString() };
 };
 
 export async function fetchPrice(asset: string): Promise<PriceQuote> {
